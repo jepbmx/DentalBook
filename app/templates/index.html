@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ consultorio.nombre_consultorio }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+        .hero-gradient {
+            background: linear-gradient(135deg, #0220a7 0%, #5407a1 100%);
+        }
+        .treatment-card {
+            transition: transform 0.3s ease;
+            flex: 0 0 auto;
+            width: 300px;
+        }
+        .treatment-card:hover {
+            transform: translateY(-5px);
+        }
+        .carousel-container {
+            overflow: hidden;
+            position: relative;
+            padding: 0 40px;
+        }
+        .carousel-track {
+            display: flex;
+            transition: transform 0.5s ease;
+            gap: 20px;
+        }
+        .carousel-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+        .carousel-btn:hover {
+            background: white;
+            transform: translateY(-50%) scale(1.1);
+        }
+        .carousel-btn.prev {
+            left: 0;
+        }
+        .carousel-btn.next {
+            right: 0;
+        }
+        .carousel-indicators {
+            display: flex;
+            justify-content: center;
+            margin-top: 30px;
+            gap: 10px;
+        }
+        .carousel-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #cbd5e1;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .carousel-indicator.active {
+            background: #0220a7;
+            transform: scale(1.2);
+        }
+        .carousel-indicator:hover {
+            background: #93c5fd;
+        }
+        /* Estilos para el modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 12px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            animation: modalFadeIn 0.3s ease;
+        }
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            justify-content: center;
+        }
+        .modal-btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .modal-btn.login {
+            background-color: #0220a7;
+            color: white;
+            border: none;
+        }
+        .modal-btn.login:hover {
+            background-color: #021c8e;
+        }
+        .modal-btn.register {
+            background-color: white;
+            color: #0220a7;
+            border: 2px solid #0220a7;
+        }
+        .modal-btn.register:hover {
+            background-color: #f0f4ff;
+        }
+        @media (max-width: 768px) {
+            .carousel-container {
+                padding: 0 30px;
+            }
+            .treatment-card {
+                width: 280px;
+            }
+            .modal-content {
+                width: 95%;
+                padding: 1.5rem;
+            }
+            .modal-buttons {
+                flex-direction: column;
+            }
+        }
+        @media (max-width: 480px) {
+            .carousel-container {
+                padding: 0 20px;
+            }
+            .treatment-card {
+                width: 260px;
+            }
+            .carousel-btn {
+                width: 40px;
+                height: 40px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Modal de inicio de sesión -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <div class="mb-4">
+                <i class="fas fa-exclamation-circle text-4xl text-blue-500 mb-3"></i>
+                <h3 class="text-xl font-bold text-gray-800 mb-2">Debe iniciar sesión</h3>
+                <p class="text-gray-600">Para agendar una cita, necesitas tener una cuenta. Por favor, inicia sesión o regístrate.</p>
+            </div>
+            <div class="modal-buttons">
+                <a href="{{ url_for('main.login') }}" class="modal-btn login">
+                    <i class="fas fa-sign-in-alt mr-2"></i>Iniciar sesión
+                </a>
+                <a href="{{ url_for('main.register_patient') }}" class="modal-btn register">
+                    <i class="fas fa-user-plus mr-2"></i>Registrarse
+                </a>
+            </div>
+            <button onclick="closeModal()" class="mt-4 text-gray-500 hover:text-gray-700 text-sm">
+                Cancelar
+            </button>
+        </div>
+    </div>
+
+    <!-- Header/Navbar -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center">
+                <i class="fas fa-tooth text-blue-500 text-2xl mr-2"></i>
+                <h1 class="text-xl font-bold text-gray-800">{{ consultorio.nombre_consultorio }}</h1>
+            </div>
+            <nav class="hidden md:flex space-x-6">
+                <a href="#inicio" class="text-blue-500 font-medium">Inicio</a>
+                {% if consultorio.doctores %}
+                <a href="#doctores" class="text-gray-600 hover:text-blue-500">Doctores</a>
+                {% endif %}
+                {% if consultorio.tratamientos %}
+                <a href="#tratamientos" class="text-gray-600 hover:text-blue-500">Tratamientos</a>
+                {% endif %}
+                {% if consultorio.direccion %}
+                <a href="#ubicacion" class="text-gray-600 hover:text-blue-500">Ubicación</a>
+                {% endif %}
+                <a href="#contacto" class="text-gray-600 hover:text-blue-500">Contacto</a>
+                <button onclick="showLoginModal()" 
+                        class="bg-blue-500 text-white px-4 py-2 rounded-full hover:bg-blue-600 transition">
+                    Agendar Cita
+                </button>
+            </nav>
+            <button class="md:hidden text-gray-600" id="mobileMenuBtn">
+                <i class="fas fa-bars text-xl"></i>
+            </button>
+        </div>
+        <!-- Menú móvil -->
+        <div id="mobileMenu" class="md:hidden hidden bg-white shadow-lg">
+            <div class="container mx-auto px-4 py-3 space-y-3">
+                <a href="#inicio" class="block text-gray-600 hover:text-blue-500 py-2">Inicio</a>
+                {% if consultorio.doctores %}
+                <a href="#doctores" class="block text-gray-600 hover:text-blue-500 py-2">Doctores</a>
+                {% endif %}
+                {% if consultorio.tratamientos %}
+                <a href="#tratamientos" class="block text-gray-600 hover:text-blue-500 py-2">Tratamientos</a>
+                {% endif %}
+                {% if consultorio.direccion %}
+                <a href="#ubicacion" class="block text-gray-600 hover:text-blue-500 py-2">Ubicación</a>
+                {% endif %}
+                <a href="#contacto" class="block text-gray-600 hover:text-blue-500 py-2">Contacto</a>
+                <button onclick="showLoginModal()" 
+                        class="block w-full bg-blue-500 text-white px-4 py-2 rounded-full text-center hover:bg-blue-600 transition">
+                    Agendar Cita
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section id="inicio" class="hero-gradient text-white py-16 md:py-24">
+        <div class="container mx-auto px-4 text-center">
+            <h1 class="text-4xl md:text-5xl font-bold mb-4">{{ consultorio.nombre_consultorio }}</h1>
+            <p class="text-xl md:text-2xl mb-8">{{ consultorio.slogan }}</p>
+            <p class="max-w-2xl mx-auto mb-10 text-lg">{{ consultorio.descripcion }}</p>
+            <button onclick="showLoginModal()" 
+                    class="inline-block bg-white text-blue-600 font-bold py-3 px-8 rounded-full shadow-lg hover:bg-gray-100 transition duration-300 transform hover:scale-105">
+                <i class="fas fa-calendar-check mr-2"></i>Agendar Cita
+            </button>
+        </div>
+    </section>
+
+    <!-- Información del Consultorio -->
+    <section class="py-16 bg-white">
+        <div class="container mx-auto px-4">
+            <h2 class="text-3xl font-bold text-center text-gray-800 mb-12">Nuestro Consultorio</h2>
+            <div class="max-w-3xl mx-auto text-center">
+                <p class="text-lg text-gray-600 mb-6">{{ consultorio.descripcion }}</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+                    {% if consultorio.horarios %}
+                    <div class="bg-blue-50 p-6 rounded-lg">
+                        <i class="fas fa-clock text-blue-500 text-2xl mb-3"></i>
+                        <h3 class="text-lg font-semibold mb-2">Horarios de Atención</h3>
+                        {% for dia, horario in consultorio.horarios.items() %}
+                            {% if dia not in ['notas', 'updated_at'] and horario.activo %}
+                                <p class="text-gray-600 capitalize">{{ dia }}: {{ horario.inicio }} - {{ horario.fin }}</p>
+                            {% endif %}
+                        {% endfor %}
+                        {% if consultorio.horarios.notas %}
+                            <p class="text-sm text-gray-500 mt-2">{{ consultorio.horarios.notas }}</p>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    
+                    {% if consultorio.direccion %}
+                    <div class="bg-blue-50 p-6 rounded-lg">
+                        <i class="fas fa-map-marker-alt text-blue-500 text-2xl mb-3"></i>
+                        <h3 class="text-lg font-semibold mb-2">Ubicación Conveniente</h3>
+                        <p class="text-gray-600">{{ consultorio.direccion }}</p>
+                        <p class="text-gray-600">{{ consultorio.ciudad }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Doctores -->
+    {% if consultorio.doctores %}
+    <section id="doctores" class="py-16 bg-gray-50">
+        <div class="container mx-auto px-4">
+            <h2 class="text-3xl font-bold text-center text-gray-800 mb-12">Nuestros Doctores</h2>
+            
+            {% if consultorio.doctores|length == 1 %}
+            <!-- Vista centrada para un solo doctor -->
+            <div class="flex justify-center">
+                {% for doctor in consultorio.doctores %}
+                <div class="bg-white rounded-lg shadow-md overflow-hidden max-w-md w-full">
+                    <div class="h-48 bg-blue-200 flex items-center justify-center">
+                        {% if doctor.foto_url %}
+                        <img src="{{ doctor.foto_url }}" alt="{{ doctor.nombre }}" class="w-full h-full object-cover">
+                        {% else %}
+                        <i class="fas fa-user-md text-blue-500 text-6xl"></i>
+                        {% endif %}
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2">{{ doctor.nombre }}</h3>
+                        <p class="text-blue-500 mb-3">{{ doctor.especialidad }}</p>
+                        <p class="text-gray-600 mb-4">{{ doctor.descripcion }}</p>
+                        {% if doctor.experiencia %}
+                        <p class="text-gray-500 text-sm mb-2">Experiencia: {{ doctor.experiencia }}</p>
+                        {% endif %}
+                        {% if doctor.certificaciones and doctor.certificaciones|length > 0 %}
+                        <div class="flex flex-wrap gap-2 mt-4">
+                            {% for cert in doctor.certificaciones %}
+                                {% if cert.strip() %}
+                                <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">{{ cert.strip() }}</span>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <!-- Carrusel para múltiples doctores -->
+            <div class="carousel-container" id="doctoresCarousel">
+                <button class="carousel-btn prev" data-carousel="doctores">
+                    <i class="fas fa-chevron-left text-blue-500 text-xl"></i>
+                </button>
+                
+                <div class="carousel-track" data-carousel="doctores">
+                    {% for doctor in consultorio.doctores %}
+                    <div class="treatment-card bg-white rounded-lg shadow-md overflow-hidden">
+                        <div class="h-48 bg-blue-200 flex items-center justify-center">
+                            {% if doctor.foto_url %}
+                            <img src="{{ doctor.foto_url }}" alt="{{ doctor.nombre }}" class="w-full h-full object-cover">
+                            {% else %}
+                            <i class="fas fa-user-md text-blue-500 text-6xl"></i>
+                            {% endif %}
+                        </div>
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold mb-2">{{ doctor.nombre }}</h3>
+                            <p class="text-blue-500 mb-3">{{ doctor.especialidad }}</p>
+                            <p class="text-gray-600 mb-4">{{ doctor.descripcion }}</p>
+                            {% if doctor.experiencia %}
+                            <p class="text-gray-500 text-sm mb-2">Experiencia: {{ doctor.experiencia }}</p>
+                            {% endif %}
+                            {% if doctor.certificaciones and doctor.certificaciones|length > 0 %}
+                            <div class="flex flex-wrap gap-2 mt-4">
+                                {% for cert in doctor.certificaciones %}
+                                    {% if cert.strip() %}
+                                    <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">{{ cert.strip() }}</span>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <button class="carousel-btn next" data-carousel="doctores">
+                    <i class="fas fa-chevron-right text-blue-500 text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="carousel-indicators" id="doctoresIndicators"></div>
+            {% endif %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Tratamientos -->
+    {% if consultorio.tratamientos %}
+    <section id="tratamientos" class="py-16 bg-white">
+        <div class="container mx-auto px-4">
+            <h2 class="text-3xl font-bold text-center text-gray-800 mb-12">Nuestros Tratamientos</h2>
+            
+            <div class="carousel-container">
+                <button class="carousel-btn prev">
+                    <i class="fas fa-chevron-left text-blue-500 text-xl"></i>
+                </button>
+                
+                <div class="carousel-track">
+                    {% for tratamiento in consultorio.tratamientos %}
+                    <div class="treatment-card bg-white rounded-lg shadow-md p-6 border border-gray-100">
+                        <div class="flex justify-between items-start mb-4">
+                            <h3 class="text-lg font-bold text-gray-800">{{ tratamiento.nombre }}</h3>
+                            <span class="bg-green-100 text-green-800 text-sm font-medium px-2 py-1 rounded">
+                                {{ tratamiento.precio }}
+                            </span>
+                        </div>
+                        <p class="text-gray-600 mb-4">{{ tratamiento.descripcion }}</p>
+                        {% if tratamiento.duracion %}
+                        <div class="flex items-center text-sm text-gray-500">
+                            <i class="fas fa-clock mr-1"></i>
+                            <span>{{ tratamiento.duracion }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <button class="carousel-btn next">
+                    <i class="fas fa-chevron-right text-blue-500 text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="carousel-indicators" id="carouselIndicators"></div>
+            
+            <div class="mt-10 text-center">
+                <button onclick="showLoginModal()" 
+                        class="inline-block bg-blue-500 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:bg-blue-600 transition duration-300">
+                    <i class="fas fa-calendar-plus mr-2"></i>Agendar Tratamiento
+                </button>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Promociones -->
+    {% if consultorio.promociones %}
+    <section class="py-16 bg-gradient-to-r from-blue-50 to-purple-50">
+        <div class="container mx-auto px-4">
+            <h2 class="text-3xl font-bold text-center text-gray-800 mb-12">Promociones Especiales</h2>
+            
+            {% if consultorio.promociones|length == 1 %}
+            <!-- Vista centrada para una sola promoción -->
+            <div class="flex justify-center">
+                {% for promocion in consultorio.promociones %}
+                <div class="bg-white rounded-lg shadow-lg overflow-hidden border-2 border-blue-200 max-w-md w-full">
+                    <div class="bg-gradient-to-r from-blue-500 to-purple-500 text-white p-4 text-center">
+                        <h3 class="text-xl font-bold">{{ promocion.titulo }}</h3>
+                        <div class="mt-2">
+                            <span class="text-lg line-through mr-2">{{ promocion.precio_regular }}</span>
+                            <span class="text-2xl font-bold">{{ promocion.precio_promocional }}</span>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <p class="text-gray-600 mb-4">{{ promocion.descripcion }}</p>
+                        {% if promocion.valido_hasta %}
+                        <div class="text-sm text-gray-500">
+                            <p><i class="far fa-calendar-alt mr-2"></i>Válido hasta: {{ promocion.valido_hasta }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <!-- Carrusel para múltiples promociones -->
+            <div class="carousel-container" id="promocionesCarousel">
+                <button class="carousel-btn prev" data-carousel="promociones">
+                    <i class="fas fa-chevron-left text-blue-500 text-xl"></i>
+                </button>
+                
+                <div class="carousel-track" data-carousel="promociones">
+                    {% for promocion in consultorio.promociones %}
+                    <div class="treatment-card bg-white rounded-lg shadow-lg overflow-hidden border-2 border-blue-200">
+                        <div class="bg-gradient-to-r from-blue-500 to-purple-500 text-white p-4 text-center">
+                            <h3 class="text-xl font-bold">{{ promocion.titulo }}</h3>
+                            <div class="mt-2">
+                                <span class="text-lg line-through mr-2">{{ promocion.precio_regular }}</span>
+                                <span class="text-2xl font-bold">{{ promocion.precio_promocional }}</span>
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <p class="text-gray-600 mb-4">{{ promocion.descripcion }}</p>
+                            {% if promocion.valido_hasta %}
+                            <div class="text-sm text-gray-500">
+                                <p><i class="far fa-calendar-alt mr-2"></i>Válido hasta: {{ promocion.valido_hasta }}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <button class="carousel-btn next" data-carousel="promociones">
+                    <i class="fas fa-chevron-right text-blue-500 text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="carousel-indicators" id="promocionesIndicators"></div>
+            {% endif %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Ubicación -->
+    {% if consultorio.direccion %}
+    <div class="py-8">
+        <div class="container mx-auto px-4">
+            <h2 class="text-3xl font-bold text-center text-gray-800 mb-8">Visítanos</h2>
+            
+            <div class="bg-white rounded-lg shadow-lg overflow-hidden border-2 border-blue-200 max-w-4xl mx-auto">
+                <div class="bg-gradient-to-r from-blue-500 to-purple-500 text-white p-4 text-center">
+                    <h3 class="text-xl font-bold">Nuestra Ubicación</h3>
+                </div>
+                
+                <div class="p-6">
+                    <div class="flex flex-col lg:flex-row gap-6">
+                        <!-- Mapa -->
+                        <div class="lg:w-2/3">
+                            <div class="h-48 lg:h-64 bg-blue-100 rounded-lg flex items-center justify-center border border-blue-300">
+                                <p class="text-gray-600">Mapa interactivo aquí</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Información de contacto -->
+                        <div class="lg:w-1/3">
+                            <div class="flex items-start mb-4">
+                                <i class="fas fa-map-marker-alt text-blue-500 mt-1 mr-3 text-lg"></i>
+                                <div>
+                                    <p class="font-bold text-gray-800">Dirección</p>
+                                    <p class="text-gray-600 mt-1">{{ consultorio.direccion }}</p>
+                                    <p class="text-gray-600">{{ consultorio.ciudad }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- CTA Section -->
+    <section class="py-16 hero-gradient text-white">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="text-3xl font-bold mb-4">¿Listo para tu próxima cita?</h2>
+            <p class="text-xl mb-8 max-w-2xl mx-auto">Agenda tu consulta hoy mismo y recibe un diagnóstico completo</p>
+            <button onclick="showLoginModal()" 
+                    class="inline-block bg-white text-blue-600 font-bold py-3 px-8 rounded-full shadow-lg hover:bg-gray-100 transition duration-300 transform hover:scale-105">
+                <i class="fas fa-calendar-check mr-2"></i>Agendar Cita Ahora
+            </button>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-8">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <div class="flex items-center">
+                        <i class="fas fa-tooth text-blue-400 text-2xl mr-2"></i>
+                        <h2 class="text-xl font-bold">{{ consultorio.nombre_consultorio }}</h2>
+                    </div>
+                    <p class="mt-2 text-gray-400">{{ consultorio.slogan }}</p>
+                </div>
+                <div class="flex space-x-4">
+                    {% if consultorio.facebook %}
+                    <a href="{{ consultorio.facebook }}" class="text-gray-400 hover:text-white"><i class="fab fa-facebook text-xl"></i></a>
+                    {% endif %}
+                    {% if consultorio.instagram %}
+                    <a href="{{ consultorio.instagram }}" class="text-gray-400 hover:text-white"><i class="fab fa-instagram text-xl"></i></a>
+                    {% endif %}
+                    {% if consultorio.whatsapp %}
+                    <a href="https://wa.me/{{ consultorio.whatsapp }}" class="text-gray-400 hover:text-white"><i class="fab fa-whatsapp text-xl"></i></a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-6 pt-6 text-center text-gray-400">
+                <p>&copy; 2024 {{ consultorio.nombre_consultorio }}. Todos los derechos reservados.</p>
+                <p class="mt-2 text-sm">Consulta nuestros <a href="#" class="text-blue-400 hover:underline">Términos y Condiciones</a> y <a href="#" class="text-blue-400 hover:underline">Política de Privacidad</a></p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Funciones para el modal
+        function showLoginModal() {
+            document.getElementById('loginModal').classList.add('active');
+            document.body.style.overflow = 'hidden'; // Previene scroll
+        }
+
+        function closeModal() {
+            document.getElementById('loginModal').classList.remove('active');
+            document.body.style.overflow = 'auto'; // Restaura scroll
+        }
+
+        // Cerrar modal al hacer clic fuera del contenido
+        document.getElementById('loginModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // Cerrar modal con tecla ESC
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && document.getElementById('loginModal').classList.contains('active')) {
+                closeModal();
+            }
+        });
+
+        // Script para los carruseles
+        document.addEventListener('DOMContentLoaded', function() {
+            // Función para inicializar un carrusel
+            function initCarousel(carouselName) {
+                const container = document.querySelector(`[data-carousel="${carouselName}"]`);
+                if (!container) return;
+                
+                const track = container;
+                const cards = track.querySelectorAll('.treatment-card');
+                const prevBtn = document.querySelector(`[data-carousel="${carouselName}"].prev`);
+                const nextBtn = document.querySelector(`[data-carousel="${carouselName}"].next`);
+                const indicatorsContainer = document.getElementById(`${carouselName}Indicators`);
+                
+                if (!track || cards.length === 0) return;
+                
+                let currentIndex = 0;
+                const cardWidth = cards[0].offsetWidth + 20;
+                let cardsPerView = getCardsPerView();
+                
+                function getCardsPerView() {
+                    if (window.innerWidth >= 1024) return 3;
+                    if (window.innerWidth >= 768) return 2;
+                    return 1;
+                }
+                
+                function calculateTotalSlides() {
+                    return Math.max(1, Math.ceil((cards.length - cardsPerView) / cardsPerView) + 1);
+                }
+                
+                function createIndicators() {
+                    if (!indicatorsContainer) return;
+                    indicatorsContainer.innerHTML = '';
+                    const totalSlides = calculateTotalSlides();
+                    
+                    for (let i = 0; i < totalSlides; i++) {
+                        const indicator = document.createElement('div');
+                        indicator.classList.add('carousel-indicator');
+                        if (i === 0) indicator.classList.add('active');
+                        indicator.dataset.slide = i;
+                        indicator.addEventListener('click', () => goToSlide(i));
+                        indicatorsContainer.appendChild(indicator);
+                    }
+                }
+                
+                function updateCarousel() {
+                    const translateX = -currentIndex * cardWidth * cardsPerView;
+                    track.style.transform = `translateX(${translateX}px)`;
+                    
+                    if (indicatorsContainer) {
+                        const indicators = indicatorsContainer.querySelectorAll('.carousel-indicator');
+                        indicators.forEach((indicator, index) => {
+                            indicator.classList.toggle('active', index === currentIndex);
+                        });
+                    }
+                }
+                
+                function nextSlide() {
+                    const maxIndex = calculateTotalSlides() - 1;
+                    if (currentIndex < maxIndex) {
+                        currentIndex++;
+                        updateCarousel();
+                    } else {
+                        currentIndex = 0;
+                        updateCarousel();
+                    }
+                }
+                
+                function prevSlide() {
+                    if (currentIndex > 0) {
+                        currentIndex--;
+                        updateCarousel();
+                    } else {
+                        const maxIndex = calculateTotalSlides() - 1;
+                        currentIndex = maxIndex;
+                        updateCarousel();
+                    }
+                }
+                
+                function goToSlide(index) {
+                    currentIndex = index;
+                    updateCarousel();
+                }
+                
+                if (prevBtn) prevBtn.addEventListener('click', prevSlide);
+                if (nextBtn) nextBtn.addEventListener('click', nextSlide);
+                
+                window.addEventListener('resize', function() {
+                    const newCardsPerView = getCardsPerView();
+                    if (newCardsPerView !== cardsPerView) {
+                        cardsPerView = newCardsPerView;
+                        currentIndex = 0;
+                        createIndicators();
+                        updateCarousel();
+                    }
+                });
+                
+                createIndicators();
+                updateCarousel();
+            }
+            
+            // Inicializar carrusel de tratamientos
+            const tratamientosTrack = document.querySelector('.carousel-track:not([data-carousel])');
+            if (tratamientosTrack) {
+                const cards = tratamientosTrack.querySelectorAll('.treatment-card');
+                const prevBtn = document.querySelector('.carousel-btn.prev:not([data-carousel])');
+                const nextBtn = document.querySelector('.carousel-btn.next:not([data-carousel])');
+                const indicatorsContainer = document.getElementById('carouselIndicators');
+                
+                if (cards.length > 0) {
+                    let currentIndex = 0;
+                    const cardWidth = cards[0].offsetWidth + 20;
+                    let cardsPerView = getCardsPerView();
+                    
+                    function getCardsPerView() {
+                        if (window.innerWidth >= 1024) return 3;
+                        if (window.innerWidth >= 768) return 2;
+                        return 1;
+                    }
+                    
+                    function calculateTotalSlides() {
+                        return Math.max(1, Math.ceil((cards.length - cardsPerView) / cardsPerView) + 1);
+                    }
+                    
+                    function createIndicators() {
+                        indicatorsContainer.innerHTML = '';
+                        const totalSlides = calculateTotalSlides();
+                        
+                        for (let i = 0; i < totalSlides; i++) {
+                            const indicator = document.createElement('div');
+                            indicator.classList.add('carousel-indicator');
+                            if (i === 0) indicator.classList.add('active');
+                            indicator.dataset.slide = i;
+                            indicator.addEventListener('click', () => goToSlide(i));
+                            indicatorsContainer.appendChild(indicator);
+                        }
+                    }
+                    
+                    function updateCarousel() {
+                        const translateX = -currentIndex * cardWidth * cardsPerView;
+                        tratamientosTrack.style.transform = `translateX(${translateX}px)`;
+                        
+                        const indicators = document.querySelectorAll('.carousel-indicator');
+                        indicators.forEach((indicator, index) => {
+                            indicator.classList.toggle('active', index === currentIndex);
+                        });
+                    }
+                    
+                    function nextSlide() {
+                        const maxIndex = calculateTotalSlides() - 1;
+                        if (currentIndex < maxIndex) {
+                            currentIndex++;
+                            updateCarousel();
+                        } else {
+                            currentIndex = 0;
+                            updateCarousel();
+                        }
+                    }
+                    
+                    function prevSlide() {
+                        if (currentIndex > 0) {
+                            currentIndex--;
+                            updateCarousel();
+                        } else {
+                            const maxIndex = calculateTotalSlides() - 1;
+                            currentIndex = maxIndex;
+                            updateCarousel();
+                        }
+                    }
+                    
+                    function goToSlide(index) {
+                        currentIndex = index;
+                        updateCarousel();
+                    }
+                    
+                    if (prevBtn) prevBtn.addEventListener('click', prevSlide);
+                    if (nextBtn) nextBtn.addEventListener('click', nextSlide);
+                    
+                    window.addEventListener('resize', function() {
+                        const newCardsPerView = getCardsPerView();
+                        if (newCardsPerView !== cardsPerView) {
+                            cardsPerView = newCardsPerView;
+                            currentIndex = 0;
+                            createIndicators();
+                            updateCarousel();
+                        }
+                    });
+                    
+                    createIndicators();
+                    updateCarousel();
+                }
+            }
+            
+            // Inicializar carrusel de doctores
+            initCarousel('doctores');
+            
+            // Inicializar carrusel de promociones
+            initCarousel('promociones');
+
+            // Menú móvil
+            const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+            const mobileMenu = document.getElementById('mobileMenu');
+            
+            if (mobileMenuBtn && mobileMenu) {
+                mobileMenuBtn.addEventListener('click', function() {
+                    mobileMenu.classList.toggle('hidden');
+                });
+            }
+
+            document.querySelectorAll('.modal-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    closeModal();
+                });
+            });
+
+            // Smooth scroll para enlaces internos
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    
+                    const targetId = this.getAttribute('href');
+                    if (targetId === '#') return;
+                    
+                    const targetElement = document.querySelector(targetId);
+                    if (targetElement) {
+                        window.scrollTo({
+                            top: targetElement.offsetTop - 80,
+                            behavior: 'smooth'
+                        });
+                        
+                        // Cerrar menú móvil si está abierto
+                        if (mobileMenu && !mobileMenu.classList.contains('hidden')) {
+                            mobileMenu.classList.add('hidden');
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

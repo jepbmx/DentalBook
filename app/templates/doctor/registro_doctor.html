@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro Doctor - DentalBook</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0220a7 0%, #5407a1 100%);
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        .auth-bg {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            width: 100%;
+        }
+        
+        .register-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 1.5rem;
+            width: 100%;
+            max-width: 600px;
+            padding: 2rem;
+        }
+        
+        .input-field {
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px solid transparent;
+        }
+        
+        .input-field:focus {
+            background: white;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #1c3cca 0%, #5407a1 100%);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn-primary:hover::before {
+            left: 100%;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-google {
+            background: white;
+            border: 2px solid #e5e7eb;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-google:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border-color: #d1d5db;
+        }
+        
+        .btn-google::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0,0,0,0.02), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn-google:hover::before {
+            left: 100%;
+        }
+        
+        .floating-icon {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+        
+        .pulse-dot {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .slide-up {
+            animation: slideUp 0.8s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from { 
+                transform: translateY(30px); 
+                opacity: 0; 
+            }
+            to { 
+                transform: translateY(0); 
+                opacity: 1; 
+            }
+        }
+        
+        .error-shake {
+            animation: shake 0.5s ease-in-out;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: #9ca3af;
+            font-size: 0.875rem;
+        }
+        
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .divider::before {
+            margin-right: 1rem;
+        }
+        
+        .divider::after {
+            margin-left: 1rem;
+        }
+        
+        .password-strength {
+            height: 4px;
+            border-radius: 2px;
+            margin-top: 4px;
+            transition: all 0.3s ease;
+        }
+        
+        .strength-weak {
+            background-color: #ef4444;
+            width: 25%;
+        }
+        
+        .strength-medium {
+            background-color: #f59e0b;
+            width: 50%;
+        }
+        
+        .strength-strong {
+            background-color: #10b981;
+            width: 100%;
+        }
+
+        .day-checkbox:checked + .day-label {
+            background: #3730a3;
+            color: white;
+            border-color: #3730a3;
+        }
+
+        .time-input {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .schedule-day {
+            transition: all 0.3s ease;
+        }
+
+        .schedule-day.active {
+            background: #f0f9ff;
+            border-color: #0ea5e9;
+        }
+
+        /* Responsive fixes */
+        @media (max-width: 480px) {
+            .auth-bg {
+                padding: 10px;
+                align-items: flex-start;
+            }
+            
+            .register-card {
+                padding: 1.5rem;
+                margin: 20px 0;
+            }
+        }
+
+        /* Flash messages styles */
+        .alert-success {
+            background-color: #d1fae5;
+            border-color: #10b981;
+            color: #065f46;
+        }
+
+        .alert-danger {
+            background-color: #fee2e2;
+            border-color: #ef4444;
+            color: #991b1b;
+        }
+    </style>
+</head>
+<body class="auth-bg">
+    <div class="max-w-md w-full">
+        <!-- Tarjeta de Registro Doctor -->
+        <div class="register-card rounded-3xl p-8 slide-up">
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <div class="w-20 h-20 bg-gradient-to-br from-blue-500 to-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                    <i class="fas fa-user-md text-white text-3xl"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">DentalBook</h1>
+                <p class="text-gray-600">Registro para Profesionales</p>
+                
+                <!-- Indicador de estado -->
+                <div class="flex items-center justify-center mt-4">
+                    <div class="w-2 h-2 bg-green-500 rounded-full pulse-dot mr-2"></div>
+                    <span class="text-xs text-green-600 font-medium">Sistema en línea</span>
+                </div>
+            </div>
+
+            <!-- Alertas de Flask Flash -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="mb-6 rounded-lg border-l-4 p-4 {% if category == 'success' %}alert-success{% else %}alert-danger{% endif %} error-shake">
+                            <div class="flex items-start">
+                                <div class="flex-shrink-0">
+                                    <i class="fas {% if category == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %} mt-0.5"></i>
+                                </div>
+                                <div class="ml-3">
+                                    <h3 class="font-medium text-sm">
+                                        {% if category == 'success' %}Éxito{% else %}Error{% endif %}
+                                    </h3>
+                                    <p class="text-sm mt-1">{{ message }}</p>
+                                </div>
+                                <button type="button" class="ml-auto hover:opacity-70" onclick="this.parentElement.parentElement.remove()">
+                                    <i class="fas fa-times text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Alertas de error JavaScript -->
+            <div id="error-alert" class="hidden mb-6">
+                <div class="bg-red-50 border-l-4 border-red-500 rounded-r-lg p-4 error-shake">
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0">
+                            <i class="fas fa-exclamation-circle text-red-500 mt-0.5"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="text-red-800 font-medium text-sm" id="error-title">Error en el registro</h3>
+                            <p id="error-message" class="text-red-700 text-sm mt-1"></p>
+                        </div>
+                        <button type="button" class="ml-auto text-red-500 hover:text-red-700" onclick="hideError()">
+                            <i class="fas fa-times text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Instrucción -->
+            <div class="text-center mb-6">
+                <p class="text-gray-600 text-sm">
+                    Regístrate con Google o rellena el siguiente formulario
+                </p>
+            </div>
+
+            <!-- Botón de Google -->
+            <button type="button" id="google-register" 
+                    class="btn-google w-full py-3 px-4 font-medium rounded-xl focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 flex items-center justify-center mb-6">
+                <div class="flex items-center justify-center">
+                    <svg class="w-5 h-5 mr-3" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                    </svg>
+                    <span class="text-gray-700">Registrarse con Google</span>
+                </div>
+            </button>
+
+            <!-- Separador -->
+            <div class="divider text-gray-500 text-sm mb-6">
+                O
+            </div>
+
+            <!-- Formulario de Registro Doctor -->
+            <form class="space-y-4" action="/register-doctor-db" method="POST" id="register-form">
+                <!-- Información Personal -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Nombre -->
+                    <div>
+                        <label for="first_name" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-user mr-2 text-gray-400"></i>
+                            Nombre
+                        </label>
+                        <div class="relative">
+                            <input id="first_name" name="first_name" type="text" required 
+                                   class="input-field w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-0"
+                                   placeholder="Nombre">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                <i class="fas fa-check text-green-500 hidden" id="first_name-valid"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Apellido -->
+                    <div>
+                        <label for="last_name" class="block text-sm font-medium text-gray-700 mb-2">
+                            Apellido
+                        </label>
+                        <div class="relative">
+                            <input id="last_name" name="last_name" type="text" required 
+                                   class="input-field w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-0"
+                                   placeholder="Apellido">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                <i class="fas fa-check text-green-500 hidden" id="last_name-valid"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Email -->
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="fas fa-envelope mr-2 text-gray-400"></i>
+                        Correo Electrónico Profesional
+                    </label>
+                    <div class="relative">
+                        <input id="email" name="email" type="email" autocomplete="email" required 
+                               class="input-field w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-0"
+                               placeholder="doctor@consultorio.com">
+                        <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                            <i class="fas fa-check text-green-500 hidden" id="email-valid"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Teléfono de Consultorio -->
+                <div>
+                    <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="fas fa-phone mr-2 text-gray-400"></i>
+                        Teléfono de Consultorio
+                    </label>
+                    <div class="relative">
+                        <input id="phone" name="phone" type="tel" required 
+                               class="input-field w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-0"
+                               placeholder="Teléfono de consultorio">
+                        <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                            <i class="fas fa-check text-green-500 hidden" id="phone-valid"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Género -->
+                <div>
+                    <label for="gender" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="fas fa-venus-mars mr-2 text-gray-400"></i>
+                        Género
+                    </label>
+                    <select id="gender" name="gender" required 
+                            class="input-field w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-0">
+                        <option value="">Seleccionar género</option>
+                        <option value="male">Masculino</option>
+                        <option value="female">Femenino</option>
+                        <option value="other">Otro</option>
+                    </select>
+                </div>
+
+                <!-- Horario de Atención -->
+                <div class="border-t pt-4 mt-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-4">
+                        <i class="fas fa-clock mr-2 text-gray-400"></i>
+                        Horario de Atención
+                    </label>
+                    
+                    <!-- Días de la semana -->
+                    <div class="mb-4">
+                        <p class="text-sm text-gray-600 mb-3">Selecciona los días de atención:</p>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                            <div class="flex items-center">
+                                <input type="checkbox" id="monday" name="days[]" value="monday" class="day-checkbox hidden">
+                                <label for="monday" class="day-label cursor-pointer border border-gray-300 rounded-lg px-3 py-2 text-sm text-center w-full transition-colors">
+                                    Lunes
+                                </label>
+                            </div>
+                            <div class="flex items-center">
+                                <input type="checkbox" id="tuesday" name="days[]" value="tuesday" class="day-checkbox hidden">
+                                <label for="tuesday" class="day-label cursor-pointer border border-gray-300 rounded-lg px-3 py-2 text-sm text-center w-full transition-colors">
+                                    Martes
+                                </label>
+                            </div>
+                            <div class="flex items-center">
+                                <input type="checkbox" id="wednesday" name="days[]" value="wednesday" class="day-checkbox hidden">
+                                <label for="wednesday" class="day-label cursor-pointer border border-gray-300 rounded-lg px-3 py-2 text-sm text-center w-full transition-colors">
+                                    Miércoles
+                                </label>
+                            </div>
+                            <div class="flex items-center">
+                                <input type="checkbox" id="thursday" name="days[]" value="thursday" class="day-checkbox hidden">
+                                <label for="thursday" class="day-label cursor-pointer border border-gray-300 rounded-lg px-3 py-2 text-sm text-center w-full transition-colors">
+                                    Jueves
+                                </label>
+                            </div>
+                            <div class="flex items-center">
+                                <input type="checkbox" id="friday" name="days[]" value="friday" class="day-checkbox hidden">
+                                <label for="friday" class="day-label cursor-pointer border border-gray-300 rounded-lg px-3 py-2 text-sm text-center w-full transition-colors">
+                                    Viernes
+                                </label>
+                            </div>
+                            <div class="flex items-center">
+                                <input type="checkbox" id="saturday" name="days[]" value="saturday" class="day-checkbox hidden">
+                                <label for="saturday" class="day-label cursor-pointer border border-gray-300 rounded-lg px-3 py-2 text-sm text-center w-full transition-colors">
+                                    Sábado
+                                </label>
+                            </div>
+                            <div class="flex items-center">
+                                <input type="checkbox" id="sunday" name="days[]" value="sunday" class="day-checkbox hidden">
+                                <label for="sunday" class="day-label cursor-pointer border border-gray-300 rounded-lg px-3 py-2 text-sm text-center w-full transition-colors">
+                                    Domingo
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Horarios por día -->
+                    <div id="schedule-container" class="space-y-3">
+                        <!-- Los horarios se generarán dinámicamente -->
+                    </div>
+                </div>
+
+                <!-- Contraseña -->
+                <div>
+                    <label for="pass1" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="fas fa-key mr-2 text-gray-400"></i>
+                        Contraseña
+                    </label>
+                    <div class="relative">
+                        <input id="pass1" name="pass1" type="password" autocomplete="new-password" required 
+                               class="input-field w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-0 pr-12"
+                               placeholder="Cree una contraseña segura">
+                        <button type="button" id="toggle-password" class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                            <i class="fas fa-eye text-gray-400 hover:text-gray-600 transition-colors"></i>
+                        </button>
+                    </div>
+                    <div id="password-strength" class="password-strength"></div>
+                    <p id="password-hint" class="text-xs text-gray-500 mt-1"></p>
+                </div>
+
+                <!-- Confirmar Contraseña -->
+                <div>
+                    <label for="pass2" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="fas fa-key mr-2 text-gray-400"></i>
+                        Confirmar Contraseña
+                    </label>
+                    <div class="relative">
+                        <input id="pass2" name="pass2" type="password" autocomplete="new-password" required 
+                               class="input-field w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-0 pr-12"
+                               placeholder="Repita su contraseña">
+                        <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                            <i class="fas fa-check text-green-500 hidden" id="confirm-password-valid"></i>
+                        </div>
+                    </div>
+                    <p id="confirm-password-hint" class="text-xs text-gray-500 mt-1"></p>
+                </div>
+
+                <!-- Términos y Condiciones -->
+                <div class="flex items-start text-sm">
+                    <div class="flex items-center h-5">
+                        <input id="terms" name="terms" type="checkbox" required 
+                               class="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 rounded">
+                    </div>
+                    <div class="ml-3">
+                        <label for="terms" class="text-gray-700">
+                            Acepto los <a href="#" class="text-indigo-600 hover:text-indigo-500">términos y condiciones</a> y la <a href="#" class="text-indigo-600 hover:text-indigo-500">política de privacidad</a> para profesionales
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Botón de Registro -->
+                <button type="submit" 
+                        class="btn-primary w-full py-3 px-4 text-white font-medium rounded-xl focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 mt-4">
+                    <i class="fas fa-user-md mr-2"></i>
+                    Registrar como Profesional
+                </button>
+            </form>
+
+            <!-- Enlaces adicionales -->
+            <div class="mt-6 text-center">
+                <p class="text-sm text-gray-600">
+                    ¿Ya tienes una cuenta profesional? 
+                    <a href="{{ url_for('main.login') }}" class="text-indigo-600 hover:text-indigo-500 font-medium">
+                        Inicia Sesión
+                    </a>
+                </p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center mt-6">
+            <p class="text-xs text-white opacity-70">
+                &copy; 2023 DentalBook v2.4.1 • 
+                <a href="#" class="hover:underline">Términos para Profesionales</a> • 
+                <a href="#" class="hover:underline">Privacidad</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Scripts de Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-auth-compat.js"></script>
+
+<script>
+    // ============================================
+    // CONFIGURACIÓN FIREBASE - REEMPLAZA ESTOS VALORES
+    // ============================================
+    const firebaseConfig = {
+        apiKey: "AIzaSyATTGUec4febFvkWel2M9HF4KPnjcz1dUk",
+        authDomain: "dentalbook-58a56.firebaseapp.com",
+        projectId: "dentalbook-58a56",
+        storageBucket: "dentalbook-58a56.firebasestorage.app",
+        messagingSenderId: "706055010447",
+        appId: "1:706055010447:web:426bf3d8e96e2870f158fa"
+    };
+
+    // Inicializa Firebase
+    const app = firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+
+    // ============================================
+    // DATOS Y CONFIGURACIONES
+    // ============================================
+    const daysOfWeek = [
+        { id: 'monday', name: 'Lunes' },
+        { id: 'tuesday', name: 'Martes' },
+        { id: 'wednesday', name: 'Miércoles' },
+        { id: 'thursday', name: 'Jueves' },
+        { id: 'friday', name: 'Viernes' },
+        { id: 'saturday', name: 'Sábado' },
+        { id: 'sunday', name: 'Domingo' }
+    ];
+
+    const defaultSchedule = {
+        start: '09:00',
+        end: '17:00'
+    };
+
+    let selectedDays = [];
+
+    // ============================================
+    // FUNCIONES DE GOOGLE AUTH
+    // ============================================
+
+    // Función para manejar el registro con Google
+    async function signInWithGoogle() {
+        const button = document.getElementById('google-register');
+        const originalContent = button.innerHTML;
+        
+        try {
+            // Mostrar estado de carga
+            button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Conectando con Google...';
+            button.disabled = true;
+            
+            // Configurar proveedor de Google
+            const provider = new firebase.auth.GoogleAuthProvider();
+            provider.addScope('profile');
+            provider.addScope('email');
+            
+            // Solución para errores de popup bloqueados
+            let result;
+            try {
+                result = await auth.signInWithPopup(provider);
+            } catch (popupError) {
+                if (popupError.code === 'auth/popup-blocked') {
+                    // Si el popup está bloqueado, intentar con redirect
+                    console.log('Popup bloqueado, intentando con redirect...');
+                    window.location.href = '/auth/google';
+                    return;
+                }
+                throw popupError;
+            }
+            
+            // Usuario autenticado exitosamente
+            const user = result.user;
+            const idToken = await user.getIdToken();
+            
+            // Enviar token al backend
+            button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Creando cuenta profesional...';
+            
+            const response = await fetch('/auth/firebase-callback', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    token: idToken,
+                    role: 'doctor'
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`Error HTTP: ${response.status}`);
+            }
+
+            const data = await response.json();
+            
+            if (data.success) {
+                // Éxito - Mostrar confirmación
+                button.innerHTML = '<i class="fas fa-check mr-2"></i>¡Registro exitoso!';
+                button.classList.remove('btn-google');
+                button.classList.add('bg-green-500', 'text-white', 'border-green-500');
+                
+                // Redirigir después de 1.5 segundos
+                setTimeout(() => {
+                    if (data.redirectUrl) {
+                        window.location.href = data.redirectUrl;
+                    } else {
+                        window.location.href = '/complete-doctor-profile';
+                    }
+                }, 1500);
+            } else {
+                throw new Error(data.error || 'Error desconocido del servidor');
+            }
+            
+        } catch (error) {
+            console.error("Error completo en registro Google:", error);
+            
+            // Restaurar botón
+            button.innerHTML = originalContent;
+            button.disabled = false;
+            
+            // Determinar mensaje de error apropiado
+            let errorTitle = "Error en el registro";
+            let errorMessage = "No se pudo completar el registro con Google";
+            
+            if (error.code) {
+                switch(error.code) {
+                    case 'auth/popup-closed-by-user':
+                        errorTitle = "Registro cancelado";
+                        errorMessage = "Por favor completa el proceso de autenticación con Google.";
+                        break;
+                    case 'auth/network-request-failed':
+                        errorTitle = "Error de conexión";
+                        errorMessage = "Verifica tu conexión a internet e intenta nuevamente.";
+                        break;
+                    case 'auth/popup-blocked':
+                        errorTitle = "Popup bloqueado";
+                        errorMessage = "Permite ventanas emergentes para este sitio e intenta nuevamente.";
+                        break;
+                    case 'auth/cancelled-popup-request':
+                        errorTitle = "Solicitud cancelada";
+                        errorMessage = "Se detectó múltiples solicitudes. Intenta nuevamente.";
+                        break;
+                    case 'auth/account-exists-with-different-credential':
+                        errorTitle = "Cuenta existente";
+                        errorMessage = "Ya existe una cuenta con este email usando otro método de autenticación.";
+                        break;
+                    default:
+                        if (error.message.includes('firestore') || error.message.includes('Firestore')) {
+                            errorTitle = "Error en base de datos";
+                            errorMessage = "Error al crear tu cuenta. Intenta nuevamente.";
+                        }
+                }
+            } else if (error.message.includes('server') || error.message.includes('Server')) {
+                errorTitle = "Error del servidor";
+                errorMessage = "Nuestro servidor está teniendo problemas. Intenta más tarde.";
+            }
+            
+            showError(errorTitle, errorMessage);
+        }
+    }
+
+    // Función para manejar el token recibido
+    async function handleGoogleToken(token, role = 'doctor') {
+        try {
+            const response = await fetch('/auth/firebase-callback', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ token, role })
+            });
+
+            if (!response.ok) {
+                throw new Error('Error en el servidor');
+            }
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                if (data.redirectUrl) {
+                    window.location.href = data.redirectUrl;
+                } else {
+                    window.location.href = '/complete-doctor-profile';
+                }
+            } else {
+                showError('Error en el registro', data.error || 'Error desconocido');
+            }
+        } catch (error) {
+            console.error("Error al manejar token:", error);
+            showError("Error de conexión", "No se pudo completar el registro. Intenta nuevamente.");
+        }
+    }
+
+    // ============================================
+    // FUNCIONES DE UI Y VALIDACIÓN
+    // ============================================
+
+    // Mostrar/ocultar contraseña
+    document.getElementById('toggle-password').addEventListener('click', function() {
+        const passwordInput = document.getElementById('pass1');
+        const icon = this.querySelector('i');
+        
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        } else {
+            passwordInput.type = 'password';
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
+    });
+
+    // Validación de campos en tiempo real
+    document.getElementById('first_name').addEventListener('input', function() {
+        const validIcon = document.getElementById('first_name-valid');
+        if (this.value.length >= 2) {
+            validIcon.classList.remove('hidden');
+        } else {
+            validIcon.classList.add('hidden');
+        }
+    });
+
+    document.getElementById('last_name').addEventListener('input', function() {
+        const validIcon = document.getElementById('last_name-valid');
+        if (this.value.length >= 2) {
+            validIcon.classList.remove('hidden');
+        } else {
+            validIcon.classList.add('hidden');
+        }
+    });
+
+    document.getElementById('email').addEventListener('input', function() {
+        const validIcon = document.getElementById('email-valid');
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (emailRegex.test(this.value)) {
+            validIcon.classList.remove('hidden');
+        } else {
+            validIcon.classList.add('hidden');
+        }
+    });
+
+    document.getElementById('phone').addEventListener('input', function() {
+        const validIcon = document.getElementById('phone-valid');
+        const phoneRegex = /^[0-9+\-\s()]{10,}$/;
+        if (phoneRegex.test(this.value)) {
+            validIcon.classList.remove('hidden');
+        } else {
+            validIcon.classList.add('hidden');
+        }
+    });
+
+    // Función para generar inputs de horario
+    function generateTimeInputs(dayId, dayName) {
+        return `
+            <div class="schedule-day border border-gray-200 rounded-lg p-4" id="schedule-${dayId}">
+                <h4 class="font-medium text-gray-800 mb-3">${dayName}</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">Hora de inicio</label>
+                        <input type="time" 
+                               class="time-input w-full" 
+                               id="${dayId}_start" 
+                               name="${dayId}_start" 
+                               value="${defaultSchedule.start}"
+                               min="06:00" 
+                               max="22:00">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">Hora de fin</label>
+                        <input type="time" 
+                               class="time-input w-full" 
+                               id="${dayId}_end" 
+                               name="${dayId}_end" 
+                               value="${defaultSchedule.end}"
+                               min="06:00" 
+                               max="22:00">
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // Manejar cambios en los checkboxes de días
+    daysOfWeek.forEach(day => {
+        const checkbox = document.getElementById(day.id);
+        if (checkbox) {
+            checkbox.addEventListener('change', function() {
+                if (this.checked) {
+                    selectedDays.push(day.id);
+                    const scheduleContainer = document.getElementById('schedule-container');
+                    if (scheduleContainer) {
+                        scheduleContainer.innerHTML += generateTimeInputs(day.id, day.name);
+                        
+                        // Animar la entrada
+                        const newElement = document.getElementById(`schedule-${day.id}`);
+                        if (newElement) {
+                            newElement.classList.add('active');
+                        }
+                    }
+                } else {
+                    selectedDays = selectedDays.filter(d => d !== day.id);
+                    const elementToRemove = document.getElementById(`schedule-${day.id}`);
+                    if (elementToRemove) {
+                        elementToRemove.remove();
+                    }
+                }
+            });
+        }
+    });
+
+    // Validación de horarios
+    function validateSchedule() {
+        let isValid = true;
+        let errorMessage = '';
+        
+        selectedDays.forEach(dayId => {
+            const startInput = document.getElementById(`${dayId}_start`);
+            const endInput = document.getElementById(`${dayId}_end`);
+            
+            if (!startInput || !endInput) return;
+            
+            const startTime = startInput.value;
+            const endTime = endInput.value;
+            
+            if (!startTime || !endTime) {
+                isValid = false;
+                errorMessage = 'Complete todos los horarios para los días seleccionados';
+                return;
+            }
+            
+            if (startTime >= endTime) {
+                isValid = false;
+                const dayName = document.getElementById(dayId)?.nextElementSibling?.textContent || dayId;
+                errorMessage = `La hora de inicio debe ser anterior a la hora de fin en ${dayName}`;
+                return;
+            }
+        });
+        
+        return { isValid, errorMessage };
+    }
+
+    // Validación de contraseña
+    document.getElementById('pass1').addEventListener('input', function() {
+        const password = this.value;
+        const strengthBar = document.getElementById('password-strength');
+        const hint = document.getElementById('password-hint');
+        
+        // Reiniciar
+        if (strengthBar) strengthBar.className = 'password-strength';
+        if (hint) hint.textContent = '';
+        
+        if (password.length === 0) return;
+        
+        // Calcular fortaleza
+        let strength = 0;
+        let feedback = '';
+        
+        if (password.length >= 8) strength += 1;
+        if (/[a-z]/.test(password)) strength += 1;
+        if (/[A-Z]/.test(password)) strength += 1;
+        if (/[0-9]/.test(password)) strength += 1;
+        if (/[^a-zA-Z0-9]/.test(password)) strength += 1;
+        
+        // Actualizar UI
+        if (strengthBar) {
+            if (strength <= 2) {
+                strengthBar.classList.add('strength-weak');
+                feedback = 'Contraseña débil';
+            } else if (strength <= 4) {
+                strengthBar.classList.add('strength-medium');
+                feedback = 'Contraseña media';
+            } else {
+                strengthBar.classList.add('strength-strong');
+                feedback = 'Contraseña fuerte';
+            }
+        }
+        
+        if (hint) hint.textContent = feedback;
+        
+        // Validar confirmación de contraseña
+        validatePasswordConfirmation();
+    });
+
+    // Validar confirmación de contraseña
+    document.getElementById('pass2').addEventListener('input', validatePasswordConfirmation);
+    
+    function validatePasswordConfirmation() {
+        const passwordInput = document.getElementById('pass1');
+        const confirmInput = document.getElementById('pass2');
+        const validIcon = document.getElementById('confirm-password-valid');
+        const hint = document.getElementById('confirm-password-hint');
+        
+        if (!passwordInput || !confirmInput || !validIcon || !hint) return;
+        
+        const password = passwordInput.value;
+        const confirmPassword = confirmInput.value;
+        
+        if (confirmPassword.length === 0) {
+            validIcon.classList.add('hidden');
+            hint.textContent = '';
+            return;
+        }
+        
+        if (password === confirmPassword) {
+            validIcon.classList.remove('hidden');
+            hint.textContent = 'Las contraseñas coinciden';
+            hint.className = 'text-xs text-green-500 mt-1';
+        } else {
+            validIcon.classList.add('hidden');
+            hint.textContent = 'Las contraseñas no coinciden';
+            hint.className = 'text-xs text-red-500 mt-1';
+        }
+    }
+
+    // Ocultar error
+    function hideError() {
+        const errorAlert = document.getElementById('error-alert');
+        if (errorAlert) {
+            errorAlert.classList.add('hidden');
+        }
+    }
+
+    // Mostrar error
+    function showError(title, message) {
+        const errorTitle = document.getElementById('error-title');
+        const errorMessage = document.getElementById('error-message');
+        const errorAlert = document.getElementById('error-alert');
+        
+        if (errorTitle) errorTitle.textContent = title;
+        if (errorMessage) errorMessage.textContent = message;
+        if (errorAlert) errorAlert.classList.remove('hidden');
+    }
+
+    // Validación antes del envío del formulario
+    const registerForm = document.getElementById('register-form');
+    if (registerForm) {
+        registerForm.addEventListener('submit', function(e) {
+            const firstName = document.getElementById('first_name')?.value;
+            const lastName = document.getElementById('last_name')?.value;
+            const email = document.getElementById('email')?.value;
+            const phone = document.getElementById('phone')?.value;
+            const gender = document.getElementById('gender')?.value;
+            const pass1 = document.getElementById('pass1')?.value;
+            const pass2 = document.getElementById('pass2')?.value;
+            const terms = document.getElementById('terms')?.checked;
+            
+            // Ocultar errores previos
+            hideError();
+            
+            // Validaciones básicas
+            if (!firstName || !lastName || !email || !phone || !gender || !pass1 || !pass2) {
+                e.preventDefault();
+                showError('Campos requeridos', 'Por favor, complete todos los campos.');
+                return;
+            }
+            
+            if (!terms) {
+                e.preventDefault();
+                showError('Términos y condiciones', 'Debe aceptar los términos y condiciones para profesionales.');
+                return;
+            }
+            
+            if (selectedDays.length === 0) {
+                e.preventDefault();
+                showError('Horario requerido', 'Debe seleccionar al menos un día de atención.');
+                return;
+            }
+            
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                e.preventDefault();
+                showError('Correo inválido', 'Por favor, ingrese un correo electrónico válido.');
+                return;
+            }
+            
+            if (pass1 !== pass2) {
+                e.preventDefault();
+                showError('Contraseñas no coinciden', 'Las contraseñas ingresadas no coinciden.');
+                return;
+            }
+            
+            if (pass1.length < 6) {
+                e.preventDefault();
+                showError('Contraseña débil', 'La contraseña debe tener al menos 6 caracteres.');
+                return;
+            }
+            
+            // Validar horarios
+            const scheduleValidation = validateSchedule();
+            if (!scheduleValidation.isValid) {
+                e.preventDefault();
+                showError('Horario inválido', scheduleValidation.errorMessage);
+                return;
+            }
+            
+            // Si pasa todas las validaciones, el formulario se envía normalmente
+        });
+    }
+
+    // ============================================
+    // CONFIGURACIÓN DEL BOTÓN GOOGLE
+    // ============================================
+    
+    // Configurar el botón de Google
+    const googleButton = document.getElementById('google-register');
+    if (googleButton) {
+        googleButton.addEventListener('click', signInWithGoogle);
+    }
+
+    // Manejar mensajes entre ventanas (para auth redirect)
+    window.addEventListener('message', (event) => {
+        if (event.data && event.data.type === 'firebase-auth-success') {
+            handleGoogleToken(event.data.token, 'doctor');
+        }
+    });
+
+    // Verificar si ya hay un usuario autenticado
+    auth.onAuthStateChanged((user) => {
+        if (user && window.location.pathname.includes('/register')) {
+            console.log('Usuario ya autenticado, obteniendo token...');
+            user.getIdToken().then((token) => {
+                handleGoogleToken(token, 'doctor');
+            });
+        }
+    });
+
+    // ============================================
+    // EFECTOS VISUALES ADICIONALES
+    // ============================================
+
+    // Efectos de hover en inputs
+    const inputs = document.querySelectorAll('input');
+    inputs.forEach(input => {
+        input.addEventListener('mouseenter', function() {
+            this.parentElement.classList.add('transform', 'scale-105');
+        });
+        
+        input.addEventListener('mouseleave', function() {
+            this.parentElement.classList.remove('transform', 'scale-105');
+        });
+    });
+
+    // Inicializar tooltips si existen
+    document.addEventListener('DOMContentLoaded', function() {
+        // Verificar si hay días pre-seleccionados
+        const checkboxes = document.querySelectorAll('input[name="days[]"]');
+        checkboxes.forEach(checkbox => {
+            if (checkbox.checked) {
+                selectedDays.push(checkbox.value);
+                // Generar inputs para días ya seleccionados
+                const dayData = daysOfWeek.find(d => d.id === checkbox.value);
+                if (dayData) {
+                    const scheduleContainer = document.getElementById('schedule-container');
+                    if (scheduleContainer) {
+                        scheduleContainer.innerHTML += generateTimeInputs(dayData.id, dayData.name);
+                    }
+                }
+            }
+        });
+        
+        // Animar la entrada de la tarjeta
+        const card = document.querySelector('.register-card');
+        if (card) {
+            card.classList.add('slide-up');
+        }
+    });
+
+    // Función para manejar errores de redirección
+    function handleRedirectError(error) {
+        console.error('Error en redirección:', error);
+        showError('Error de redirección', 'No se pudo redirigir a la página de destino. Intenta recargar la página.');
+    }
+
+    // Capturar errores no manejados
+    window.addEventListener('error', function(event) {
+        console.error('Error no manejado:', event.error);
+        if (event.error.message && event.error.message.includes('firebase')) {
+            showError('Error de Firebase', 'Hubo un problema con la autenticación. Recarga la página e intenta nuevamente.');
+        }
+    });
+</script>
+</body>
+</html>

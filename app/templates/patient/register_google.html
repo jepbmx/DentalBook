@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Completar Perfil de Paciente - DentalBook</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #152b74;
+            --secondary-blue: #1843bb;
+            --light-blue: #d4e0ee;
+            --text-dark: #2d3748;
+            --text-light: #4a5568;
+        }
+        
+        body {
+            background-color: #f8fafc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .google-badge {
+            background: linear-gradient(45deg, #4285f4, #34a853, #fbbc05, #ea4335);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .form-container {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+        }
+        
+        .input-field {
+            transition: all 0.3s ease;
+            border: 2px solid #e2e8f0;
+        }
+        
+        .input-field:focus {
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 3px rgba(21, 43, 116, 0.1);
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-blue);
+            color: white;
+            font-weight: 600;
+            padding: 12px 24px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--secondary-blue);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(21, 43, 116, 0.2);
+        }
+        
+        .btn-secondary {
+            background-color: #f1f5f9;
+            color: var(--text-dark);
+            font-weight: 600;
+            padding: 12px 24px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            border: 2px solid #e2e8f0;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #e2e8f0;
+            transform: translateY(-2px);
+        }
+        
+        .section-title {
+            color: var(--primary-blue);
+            font-weight: 700;
+            font-size: 1.25rem;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--light-blue);
+            margin-bottom: 20px;
+        }
+        
+        .info-card {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border-radius: 12px;
+            padding: 20px;
+            border-left: 5px solid var(--primary-blue);
+        }
+        
+        .alert {
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        
+        .alert-success {
+            background-color: #d1fae5;
+            color: #065f46;
+            border: 2px solid #a7f3d0;
+        }
+        
+        .alert-error {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 2px solid #fca5a5;
+        }
+        
+        .alert-warning {
+            background-color: #fef3c7;
+            color: #92400e;
+            border: 2px solid #fbbf24;
+        }
+        
+        .required:after {
+            content: " *";
+            color: #dc2626;
+        }
+        
+        .logo-container {
+            background: linear-gradient(135deg, var(--primary-blue) 0%, var(--secondary-blue) 100%);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="bg-white shadow-sm">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-4">
+                    <div class="logo-container">
+                        <h1 class="text-2xl font-bold text-white">DentalBook</h1>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-semibold text-gray-800">Completar Perfil</h2>
+                        <p class="text-gray-600 text-sm">Paciente</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-gray-600 text-sm hidden md:inline">{{ current_user.email }}</span>
+                    <a href="{{ url_for('main.logout') }}" class="btn-secondary flex items-center">
+                        <i class="fas fa-sign-out-alt mr-2"></i>
+                        Salir
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 py-8">
+        <div class="max-w-3xl mx-auto">
+            <!-- Google Badge -->
+            <div class="flex justify-center mb-8">
+                <div class="google-badge">
+                    <i class="fab fa-google"></i>
+                    Registrado con Google
+                </div>
+            </div>
+            
+            <!-- Info Card -->
+            <div class="info-card mb-8">
+                <div class="flex items-start">
+                    <i class="fas fa-info-circle text-2xl text-blue-600 mr-3 mt-1"></i>
+                    <div>
+                        <h3 class="font-bold text-lg text-blue-800 mb-2">¡Ya casi está!</h3>
+                        <p class="text-blue-900">
+                            Solo necesitamos algunos datos adicionales para completar tu perfil de paciente. 
+                            Esta información nos ayudará a brindarte un mejor servicio dental.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mensajes Flash -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'success' if category == 'success' else 'error' if category == 'danger' else 'warning' }} mb-6">
+                            <div class="flex items-center">
+                                <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-circle' if category == 'danger' else 'info-circle' }} mr-3"></i>
+                                <span>{{ message }}</span>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Errores del Formulario -->
+            {% if errors %}
+                <div class="alert alert-error mb-6">
+                    <div class="flex items-center">
+                        <i class="fas fa-exclamation-triangle mr-3"></i>
+                        <div>
+                            <h4 class="font-bold mb-1">Corrige los siguientes errores:</h4>
+                            <ul class="list-disc pl-5">
+                                {% for field, error in errors.items() %}
+                                    <li><strong>{{ field|replace('_', ' ')|title }}:</strong> {{ error }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Formulario -->
+            <div class="form-container p-8">
+                <form method="POST" action="{{ url_for('main.complete_patient_profile') }}" class="space-y-8">
+                    <!-- Información Personal -->
+                    <div>
+                        <h3 class="section-title">Información Personal</h3>
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <!-- Nombre -->
+                            <div>
+                                <label for="first_name" class="block text-sm font-medium text-gray-700 mb-2 required">Nombre(s)</label>
+                                <input type="text" id="first_name" name="first_name" required
+                                       value="{{ first_name }}"
+                                       class="w-full px-4 py-3 rounded-lg input-field focus:outline-none"
+                                       placeholder="Ingresa tu nombre">
+                                <p class="text-xs text-gray-500 mt-2">Ej: Juan Carlos</p>
+                            </div>
+
+                            <!-- Apellidos -->
+                            <div>
+                                <label for="last_name" class="block text-sm font-medium text-gray-700 mb-2 required">Apellidos</label>
+                                <input type="text" id="last_name" name="last_name" required
+                                       value="{{ last_name }}"
+                                       class="w-full px-4 py-3 rounded-lg input-field focus:outline-none"
+                                       placeholder="Ingresa tus apellidos">
+                                <p class="text-xs text-gray-500 mt-2">Ej: Pérez García</p>
+                            </div>
+
+                            <!-- Fecha de Nacimiento -->
+                            <div>
+                                <label for="birthdate" class="block text-sm font-medium text-gray-700 mb-2 required">Fecha de Nacimiento</label>
+                                <input type="date" id="birthdate" name="birthdate" required
+                                       value="{{ birthdate }}"
+                                       class="w-full px-4 py-3 rounded-lg input-field focus:outline-none">
+                                <p class="text-xs text-gray-500 mt-2">DD/MM/AAAA</p>
+                            </div>
+
+                            <!-- Género -->
+                            <div>
+                                <label for="gender" class="block text-sm font-medium text-gray-700 mb-2 required">Género</label>
+                                <select id="gender" name="gender" required
+                                        class="w-full px-4 py-3 rounded-lg input-field focus:outline-none">
+                                    <option value="">Selecciona tu género</option>
+                                    <option value="male" {% if gender == 'male' %}selected{% endif %}>Masculino</option>
+                                    <option value="female" {% if gender == 'female' %}selected{% endif %}>Femenino</option>
+                                    <option value="other" {% if gender == 'other' %}selected{% endif %}>Otro</option>
+                                    <option value="prefer_not_to_say" {% if gender == 'prefer_not_to_say' %}selected{% endif %}>Prefiero no decir</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Información de Contacto -->
+                    <div>
+                        <h3 class="section-title">Información de Contacto</h3>
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <!-- Email (solo lectura) -->
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Correo Electrónico</label>
+                                <div class="relative">
+                                    <input type="email" 
+                                           value="{{ current_user.email }}" 
+                                           disabled
+                                           class="w-full px-4 py-3 rounded-lg bg-gray-100 border-gray-300 text-gray-600">
+                                    <div class="absolute right-3 top-3">
+                                        <i class="fab fa-google text-red-500"></i>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-gray-500 mt-2">Este es el email asociado a tu cuenta de Google</p>
+                            </div>
+
+                            <!-- Teléfono -->
+                            <div>
+                                <label for="phone" class="block text-sm font-medium text-gray-700 mb-2 required">Teléfono</label>
+                                <input type="tel" id="phone" name="phone" required
+                                       value="{{ phone }}"
+                                       pattern="[0-9]{10}"
+                                       placeholder="Ej: 5512345678"
+                                       class="w-full px-4 py-3 rounded-lg input-field focus:outline-none">
+                                <p class="text-xs text-gray-500 mt-2">10 dígitos sin espacios ni guiones</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Información Médica -->
+                    <div>
+                        <h3 class="section-title">Información Médica</h3>
+                        <!-- Alergias -->
+                        <div class="mb-6">
+                            <label for="allergies" class="block text-sm font-medium text-gray-700 mb-2">Alergias</label>
+                            <input type="text" id="allergies" name="allergies"
+                                   value="{{ allergies }}"
+                                   class="w-full px-4 py-3 rounded-lg input-field focus:outline-none"
+                                   placeholder="Ej: Penicilina, polen, mariscos, etc.">
+                            <p class="text-xs text-gray-500 mt-2">Separa las alergias con comas si tienes más de una</p>
+                        </div>
+
+                        <!-- Notas Médicas -->
+                        <div>
+                            <label for="medical_notes" class="block text-sm font-medium text-gray-700 mb-2">Notas Médicas</label>
+                            <textarea id="medical_notes" name="medical_notes" rows="4"
+                                      class="w-full px-4 py-3 rounded-lg input-field focus:outline-none resize-none"
+                                      placeholder="Información médica relevante como: enfermedades crónicas, medicamentos actuales, cirugías previas, etc.">{{ medical_notes }}</textarea>
+                            <p class="text-xs text-gray-500 mt-2">Información médica adicional importante para tu tratamiento</p>
+                        </div>
+                    </div>
+
+                    <!-- Aviso Importante -->
+                    <div class="bg-blue-50 border border-blue-200 rounded-xl p-6">
+                        <div class="flex items-start">
+                            <i class="fas fa-shield-alt text-2xl text-blue-600 mr-4 mt-1"></i>
+                            <div>
+                                <h4 class="font-bold text-blue-800 text-lg mb-2">Seguridad de tus datos</h4>
+                                <p class="text-blue-700">
+                                    <i class="fas fa-lock mr-2"></i>
+                                    Tus datos médicos están protegidos y solo serán accesibles para el personal médico autorizado.
+                                    Esta información es crucial para brindarte un tratamiento seguro y personalizado.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botones -->
+                    <div class="flex flex-col md:flex-row gap-4 pt-6">
+                        <button type="submit" 
+                                class="btn-primary flex-1 py-4 px-6 rounded-xl flex items-center justify-center text-lg">
+                            <i class="fas fa-check-circle mr-3"></i>
+                            Completar Perfil
+                        </button>
+                        
+                        <a href="{{ url_for('main.logout') }}" 
+                           class="btn-secondary flex-1 py-4 px-6 rounded-xl flex items-center justify-center text-lg">
+                            <i class="fas fa-sign-out-alt mr-3"></i>
+                            Cancelar y Salir
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Footer del formulario -->
+            <div class="text-center mt-8 text-gray-600">
+                <p class="text-sm">
+                    <i class="fas fa-question-circle mr-2"></i>
+                    ¿Necesitas ayuda? Contacta a nuestro soporte: 
+                    <a href="mailto:soporte@dentalbook.com" class="text-blue-600 hover:text-blue-800 font-medium">
+                        soporte@dentalbook.com
+                    </a>
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-6 mt-12">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <h3 class="text-xl font-bold">DentalBook</h3>
+                    <p class="text-gray-400 text-sm">Sistema de Gestión Dental</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-gray-400 text-sm">
+                        &copy; 2024 DentalBook. Todos los derechos reservados.
+                    </p>
+                    <p class="text-gray-400 text-xs mt-1">
+                        <a href="#" class="hover:text-white">Política de Privacidad</a> | 
+                        <a href="#" class="hover:text-white">Términos de Servicio</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script>
+        // Configurar fecha máxima (hoy) para fecha de nacimiento
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date().toISOString().split('T')[0];
+            const birthdateInput = document.getElementById('birthdate');
+            
+            if (birthdateInput) {
+                birthdateInput.setAttribute('max', today);
+                
+                birthdateInput.addEventListener('change', function() {
+                    if (this.value > today) {
+                        alert('La fecha de nacimiento no puede ser en el futuro');
+                        this.value = '';
+                    }
+                });
+            }
+            
+            // Formatear teléfono automáticamente
+            const phoneInput = document.getElementById('phone');
+            if (phoneInput) {
+                phoneInput.addEventListener('input', function() {
+                    this.value = this.value.replace(/\D/g, '').slice(0, 10);
+                });
+                
+                // Mostrar formato mientras se escribe
+                phoneInput.addEventListener('focus', function() {
+                    if (!this.value) {
+                        this.placeholder = 'Ej: 5512345678';
+                    }
+                });
+            }
+            
+            // Validar formulario antes de enviar
+            const form = document.querySelector('form');
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    const requiredFields = form.querySelectorAll('[required]');
+                    let isValid = true;
+                    
+                    requiredFields.forEach(field => {
+                        if (!field.value.trim()) {
+                            isValid = false;
+                            field.classList.add('border-red-500');
+                        } else {
+                            field.classList.remove('border-red-500');
+                        }
+                    });
+                    
+                    // Validar teléfono
+                    if (phoneInput && phoneInput.value && phoneInput.value.length !== 10) {
+                        isValid = false;
+                        phoneInput.classList.add('border-red-500');
+                        alert('El teléfono debe tener exactamente 10 dígitos');
+                    }
+                    
+                    if (!isValid) {
+                        e.preventDefault();
+                        alert('Por favor completa todos los campos obligatorios (*)');
+                    }
+                });
+            }
+            
+            // Animar campos al hacer focus
+            const inputs = document.querySelectorAll('.input-field');
+            inputs.forEach(input => {
+                input.addEventListener('focus', function() {
+                    this.parentElement.classList.add('transform', 'scale-[1.02]');
+                });
+                
+                input.addEventListener('blur', function() {
+                    this.parentElement.classList.remove('transform', 'scale-[1.02]');
+                });
+            });
+        });
+    </script>
+</body>
+</html>

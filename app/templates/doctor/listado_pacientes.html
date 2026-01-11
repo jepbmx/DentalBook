@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pacientes - DentalBook</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0ea5e9',
+                        secondary: '#64748b',
+                        success: '#10b981',
+                        warning: '#f59e0b',
+                        danger: '#ef4444'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        .carousel-container {
+            scroll-behavior: smooth;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .carousel-container::-webkit-scrollbar {
+            display: none;
+        }
+        .carousel-item {
+            flex: 0 0 100%;
+            scroll-snap-align: start;
+        }
+        .carousel-indicator {
+            transition: all 0.3s ease;
+        }
+        .carousel-indicator.active {
+            background-color: #2563eb;
+            transform: scale(1.2);
+        }
+        .patient-item:hover {
+            background-color: #f8fafc;
+            cursor: pointer;
+        }
+        .patient-item.selected {
+            background-color: #eff6ff;
+            border-left: 4px solid #0ea5e9;
+        }
+        .appointment-confirmed {
+            background-color: #3b82f6;
+            color: white;
+        }
+        .appointment-pending {
+            background-color: #f59e0b;
+            color: white;
+        }
+        .appointment-canceled {
+            background-color: #ef4444;
+            color: white;
+            opacity: 0.7;
+        }
+        .appointment-completed {
+            background-color: #10b981;
+            color: white;
+        }
+        @media (max-width: 768px) {
+            .mobile-stack {
+                flex-direction: column;
+            }
+            .mobile-full-width {
+                width: 100% !important;
+            }
+            .mobile-padding {
+                padding: 1rem !important;
+            }
+            .mobile-text-center {
+                text-align: center;
+            }
+        }
+        .hidden {
+            display: none !important;
+        }
+        .modal-backdrop {
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-[#0220a7] shadow-sm">
+        <div class="container mx-auto px-4 py-4 md:py-7 flex flex-col md:flex-row justify-between items-center gap-4 mobile-padding">
+            <div class="flex items-center space-x-2">
+                <i class="fas fa-tooth text-white text-2xl"></i>
+                <h1 class="text-xl font-bold text-white">Panel del Doctor</h1>
+            </div>
+            <div class="flex items-center space-x-4 mobile-stack mobile-full-width md:w-auto">
+                <span class="text-white mobile-text-center">Hola, Dr. <span id="doctor-name">{{ doctor_name }}</span></span>
+                <a href="{{ url_for('main.logout') }}" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition mobile-full-width text-center">
+                    <i class="fas fa-sign-out-alt mr-2"></i>Cerrar Sesión
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-2 md:px-4 py-4 md:py-8">
+        <!-- Mensajes flash -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="mb-4 md:mb-6 p-4 rounded-lg {% if category == 'success' %}bg-green-100 text-green-700 border border-green-300{% elif category == 'danger' %}bg-red-100 text-red-700 border border-red-300{% else %}bg-blue-100 text-blue-700 border border-blue-300{% endif %}">
+                        <div class="flex items-center">
+                            <i class="fas {% if category == 'success' %}fa-check-circle{% elif category == 'danger' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %} mr-3"></i>
+                            <span class="text-sm md:text-base">{{ message }}</span>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Sección de errores dinámica -->
+        <div id="error-section" class="hidden bg-red-50 border-l-4 border-red-500 p-4 mb-4 md:mb-6">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-exclamation-circle text-red-500"></i>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium text-red-800" id="error-title">
+                        Se encontraron errores
+                    </h3>
+                    <div class="mt-2 text-sm text-red-700" id="error-list">
+                        <!-- Los errores se mostrarán aquí dinámicamente -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sección de éxito dinámica -->
+        <div id="success-section" class="hidden bg-green-50 border-l-4 border-green-500 p-4 mb-4 md:mb-6">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-check-circle text-green-500"></i>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium text-green-800" id="success-title">Operación exitosa</h3>
+                    <div class="mt-2 text-sm text-green-700" id="success-message"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sección de estadísticas rápidas -->
+        <div class="max-w-7xl mx-auto mb-6 md:mb-8">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6">
+                <div class="bg-white rounded-xl shadow-md p-4 md:p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm md:text-base">Edad promedio</p>
+                            <p class="text-2xl md:text-3xl font-bold text-blue-600" id="edad-promedio">0</p>
+                        </div>
+                        <div class="bg-blue-100 text-blue-600 p-2 md:p-3 rounded-lg">
+                            <i class="fas fa-users text-lg md:text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl shadow-md p-4 md:p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm md:text-base">Citas activas</p>
+                            <p class="text-2xl md:text-3xl font-bold text-green-600" id="citas-activas">0</p>
+                        </div>
+                        <div class="bg-green-100 text-green-600 p-2 md:p-3 rounded-lg">
+                            <i class="fas fa-calendar-check text-lg md:text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl shadow-md p-4 md:p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm md:text-base">Citas hoy</p>
+                            <p class="text-2xl md:text-3xl font-bold text-orange-600" id="citas-hoy">0</p>
+                        </div>
+                        <div class="bg-orange-100 text-orange-600 p-2 md:p-3 rounded-lg">
+                            <i class="fas fa-calendar-day text-lg md:text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl shadow-md p-4 md:p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm md:text-base">Pacientes totales</p>
+                            <p class="text-2xl md:text-3xl font-bold text-purple-600" id="total-pacientes">{{ total_pacientes if total_pacientes else 0 }}</p>
+                        </div>
+                        <div class="bg-purple-100 text-purple-600 p-2 md:p-3 rounded-lg">
+                            <i class="fas fa-user-friends text-lg md:text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto">
+            <!-- Contenido principal - Diseño de 2 columnas en desktop -->
+            <div class="flex flex-col lg:flex-row gap-4 md:gap-6">
+                <!-- Panel izquierdo - Listado de pacientes -->
+                <div class="lg:w-4/5">
+                    <div class="bg-white rounded-xl shadow-md p-4 md:p-6">
+                        <!-- Barra de búsqueda y botón -->
+                        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 md:mb-6 gap-3">
+                            <div class="w-full md:w-auto md:flex-1">
+                                <div class="relative">
+                                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                    <input type="text" id="search-input" 
+                                           class="w-full pl-10 pr-4 py-2 md:py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition text-sm md:text-base"
+                                           placeholder="Buscar paciente...">
+                                </div>
+                            </div>
+                            <div class="w-full md:w-auto">
+                                <button id="search-btn" class="w-full md:w-auto px-4 md:px-6 py-2 md:py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center justify-center text-sm md:text-base">
+                                    <i class="fas fa-search mr-2"></i>Buscar
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Información de resultados -->
+                        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-2">
+                            <p class="text-gray-600 text-sm" id="results-info">Mostrando <span id="showing-count">{{ pacientes|length }}</span> de <span id="total-count">{{ total_pacientes }}</span> pacientes</p>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-gray-600 text-xs md:text-sm">Ordenar por:</span>
+                                <select id="sort-select" class="border border-gray-300 rounded-lg p-2 text-xs md:text-sm">
+                                    <option value="name_asc">Nombre (A-Z)</option>
+                                    <option value="name_desc">Nombre (Z-A)</option>
+                                    <option value="age_asc">Edad (menor a mayor)</option>
+                                    <option value="age_desc">Edad (mayor a menor)</option>
+                                    <option value="appointments_desc">Citas (mayor a menor)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Listado de pacientes -->
+                        <div id="patients-list" class="space-y-3 max-h-[400px] md:max-h-[600px] overflow-y-auto">
+                            {% if pacientes %}
+                                {% for paciente in pacientes %}
+                                <div class="patient-item p-3 md:p-4 rounded-lg border border-gray-200 transition" 
+                                     data-id="{{ paciente.id }}"
+                                     data-firstname="{{ paciente.first_name }}"
+                                     data-lastname="{{ paciente.last_name }}"
+                                     data-phone="{{ paciente.phone }}"
+                                     data-email="{{ paciente.email }}"
+                                     data-age="{{ paciente.age if paciente.age else 'N/A' }}"
+                                     data-totalappointments="{{ paciente.total_appointments }}"
+                                     data-birthdate="{{ paciente.birthdate if paciente.birthdate else '' }}"
+                                     data-gender="{{ paciente.gender if paciente.gender else '' }}"
+                                     data-allergies="{{ paciente.allergies|join(', ') if paciente.allergies else 'Ninguna' }}"
+                                     data-medicalnotes="{{ paciente.medical_notes if paciente.medical_notes else 'Sin notas médicas' }}"
+                                     data-appointments='{{ paciente.appointments|tojson }}'>
+                                    <div class="flex flex-col md:flex-row md:items-center justify-between">
+                                        <div class="flex items-start space-x-3 md:space-x-4 mb-3 md:mb-0">
+                                            <div class="bg-blue-100 text-blue-600 w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center flex-shrink-0">
+                                                <i class="fas fa-user text-lg md:text-xl"></i>
+                                            </div>
+                                            <div class="flex-1 min-w-0">
+                                                <h3 class="font-bold text-gray-800 text-sm md:text-base truncate">{{ paciente.first_name }} {{ paciente.last_name }}</h3>
+                                                <div class="flex flex-col md:flex-row md:flex-wrap gap-1 md:gap-3 mt-1 md:mt-2">
+                                                    <div class="flex items-center text-xs md:text-sm text-gray-600">
+                                                        <i class="fas fa-phone mr-1 md:mr-2 text-xs"></i>
+                                                        <span class="truncate">{{ paciente.phone if paciente.phone else 'Sin teléfono' }}</span>
+                                                    </div>
+                                                    <div class="flex items-center text-xs md:text-sm text-gray-600">
+                                                        <i class="fas fa-envelope mr-1 md:mr-2 text-xs"></i>
+                                                        <span class="truncate max-w-[120px] md:max-w-[150px]">{{ paciente.email }}</span>
+                                                    </div>
+                                                    <div class="flex items-center text-xs md:text-sm text-gray-600">
+                                                        <i class="fas fa-birthday-cake mr-1 md:mr-2 text-xs"></i>
+                                                        <span class="truncate">
+                                                            {% if paciente.age %}
+                                                                {{ paciente.age }} años
+                                                            {% else %}
+                                                                Edad no especificada
+                                                            {% endif %}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center justify-between md:justify-end space-x-4 md:space-x-6 mt-2 md:mt-0">
+                                            <div class="text-center">
+                                                <div class="text-lg md:text-2xl font-bold text-blue-600">{{ paciente.total_appointments }}</div>
+                                                <div class="text-xs text-gray-500">Citas</div>
+                                            </div>
+                                            <button class="view-details-btn p-2 text-blue-600 hover:text-blue-800">
+                                                <i class="fas fa-eye text-sm md:text-lg"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="text-center py-8 md:py-12 text-gray-500">
+                                    <i class="fas fa-users-slash text-3xl md:text-4xl mb-3 md:mb-4"></i>
+                                    <p class="text-base md:text-lg">No se encontraron pacientes</p>
+                                    <p class="text-xs md:text-sm mt-1 md:mt-2">Aún no tienes pacientes asignados</p>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Paginación -->
+                        <div class="flex justify-center items-center space-x-1 md:space-x-2 mt-4 md:mt-6 pt-4 md:pt-6 border-t border-gray-200">
+                            <button id="prev-page" class="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed">
+                                <i class="fas fa-chevron-left text-sm"></i>
+                            </button>
+                            <div class="flex space-x-1" id="pagination-numbers">
+                                <!-- Los números de página se generarán dinámicamente -->
+                            </div>
+                            <button id="next-page" class="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed">
+                                <i class="fas fa-chevron-right text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel derecho - Acciones rápidas y Estadísticas -->
+                <div class="lg:w-1/5 space-y-4 md:space-y-6">
+
+                    <!-- Accesos rápidos -->
+                    <div class="bg-white rounded-xl shadow-md p-4 md:p-6">
+                        <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-3 md:mb-4">Accesos Rápidos</h2>
+                        <div class="grid grid-cols-1 gap-2 md:gap-3">
+                            <a href="{{ url_for('main.dashboard') }}" class="flex items-center p-2 md:p-3 bg-blue-600 bg-opacity-10 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-colors text-sm md:text-base">
+                                <i class="fas fa-users mr-2 md:mr-3 text-xs md:text-sm"></i>
+                                <span>Panel del Doctor</span>
+                            </a>
+                            <button id="edit-profile-btn" class="flex items-center p-2 md:p-3 bg-blue-600 bg-opacity-10 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-colors text-sm md:text-base">
+                                <i class="fas fa-user-edit mr-2 md:mr-3 text-xs md:text-sm"></i>
+                                <span>Editar Perfil</span>
+                            </button>
+                            <button id="edit-clinic-btn" class="flex items-center p-2 md:p-3 bg-blue-600 bg-opacity-10 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-colors text-sm md:text-base">
+                                <i class="fas fa-clinic-medical mr-2 md:mr-3 text-xs md:text-sm"></i>
+                                <span>Editar Consultorio</span>
+                            </button>
+                            <a href="{{ url_for('main.agendar_cita') }}" class="flex items-center p-2 md:p-3 bg-blue-600 bg-opacity-10 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-colors text-sm md:text-base">
+                                <i class="fas fa-calendar-plus mr-2 md:mr-3 text-xs md:text-sm"></i>
+                                <span>Agendar Cita</span>
+                            </a>
+                            <button id="quick-add-patient" class="flex items-center p-2 md:p-3 bg-blue-600 bg-opacity-10 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-colors text-sm md:text-base">
+                                <i class="fas fa-user-plus mr-2 md:mr-3 text-xs md:text-sm"></i>
+                                <span>Agregar Paciente</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer Responsive -->
+    <footer class="bg-[#0220a7] border-t mt-8 md:mt-12">
+        <div class="container mx-auto px-4 py-6 md:py-8">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center space-x-2 mb-3 md:mb-0">
+                    <i class="fas fa-tooth text-white"></i>
+                    <span class="font-medium text-white text-sm md:text-base">DentalBook</span>
+                </div>
+                <div class="text-white text-xs md:text-sm text-center md:text-left">
+                    &copy; 2025 DentalBook. Todos los derechos reservados.
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal para detalles del paciente y sus citas -->
+    <div id="patient-detail-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop absolute inset-0 bg-black bg-opacity-50"></div>
+        <div class="relative flex items-center justify-center min-h-screen p-2 md:p-4">
+            <div class="bg-white rounded-xl shadow-lg w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+                <div class="p-4 md:p-6">
+                    <div class="flex justify-between items-center mb-4 md:mb-6">
+                        <h3 class="text-lg md:text-xl font-bold text-gray-800" id="patient-modal-title">Detalles del Paciente</h3>
+                        <button id="close-patient-modal" class="text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-times text-lg md:text-xl"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- Información del paciente -->
+                    <div class="mb-4 md:mb-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+                            <div>
+                                <h4 class="font-medium text-gray-700 mb-1 text-sm md:text-base">Nombre completo</h4>
+                                <p class="text-gray-900 text-base md:text-lg font-medium" id="patient-fullname"></p>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-700 mb-1 text-sm md:text-base">Información de contacto</h4>
+                                <div class="flex flex-col md:flex-row md:items-center space-y-1 md:space-y-0 md:space-x-3">
+                                    <span class="text-gray-900 text-sm md:text-base" id="patient-phone"></span>
+                                    <span class="text-gray-600 hidden md:inline">•</span>
+                                    <span class="text-gray-900 text-sm md:text-base" id="patient-email"></span>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-700 mb-1 text-sm md:text-base">Edad</h4>
+                                <p class="text-gray-900 text-sm md:text-base" id="patient-age"></p>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-700 mb-1 text-sm md:text-base">Alergias</h4>
+                                <p class="text-gray-900 text-sm md:text-base" id="patient-allergies"></p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Filtros para las citas dentro del modal -->
+                    <div class="bg-gray-50 p-3 md:p-4 rounded-lg mb-4 md:mb-6">
+                        <h4 class="font-medium text-gray-700 mb-2 md:mb-3 text-sm md:text-base">Filtrar citas del paciente</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
+                            <div>
+                                <label class="block text-xs md:text-sm font-medium text-gray-700 mb-1">Estado</label>
+                                <select id="modal-status-filter" class="w-full border border-gray-300 rounded-lg p-2 text-xs md:text-sm">
+                                    <option value="all">Todos los estados</option>
+                                    <option value="pendiente">Pendiente</option>
+                                    <option value="confirmada">Confirmada</option>
+                                    <option value="cancelada">Cancelada</option>
+                                    <option value="completada">Completada</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs md:text-sm font-medium text-gray-700 mb-1">Período</label>
+                                <select id="modal-period-filter" class="w-full border border-gray-300 rounded-lg p-2 text-xs md:text-sm">
+                                    <option value="all">Todo el historial</option>
+                                    <option value="dia">Hoy</option>
+                                    <option value="semana">Esta semana</option>
+                                    <option value="mes">Este mes</option>
+                                    <option value="3meses">Últimos 3 meses</option>
+                                </select>
+                            </div>
+                            <div class="flex items-end">
+                                <button id="apply-modal-filters" class="w-full px-3 md:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-xs md:text-sm">
+                                    Aplicar Filtros
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Listado de citas del paciente CON SCROLLBAR -->
+                    <div class="flex-grow overflow-hidden flex flex-col">
+                        <div class="flex justify-between items-center mb-2 md:mb-3">
+                            <h4 class="font-medium text-gray-700 text-sm md:text-base">Historial de citas</h4>
+                            <span class="text-xs text-gray-500" id="appointments-counter">Mostrando <span id="filtered-count">0</span> de <span id="total-count-modal">0</span></span>
+                        </div>
+                        
+                        <div id="patient-appointments" class="space-y-2 md:space-y-3 overflow-y-auto flex-grow pr-2 custom-scrollbar max-h-[300px]">
+                            <!-- Las citas se cargarán dinámicamente aquí -->
+                        </div>
+                        
+                        <!-- Contador de citas -->
+                        <div class="pt-3 md:pt-4 mt-3 md:mt-4 border-t border-gray-200">
+                            <p class="text-gray-600 text-xs md:text-sm" id="appointments-count">Total de citas: <span id="total-appointments">0</span></p>
+                        </div>
+                    </div>
+                    
+                    <!-- Botones de acción -->
+                    <div class="flex justify-end space-x-2 md:space-x-3 pt-4 md:pt-6 mt-4 md:mt-6 border-t border-gray-200">
+                        <button id="patient-modal-close" class="px-3 md:px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition text-xs md:text-sm">
+                            Cerrar
+                        </button>
+                        <button id="schedule-appointment-btn" class="px-3 md:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-xs md:text-sm">
+                            <i class="fas fa-calendar-plus mr-1 md:mr-2"></i>Agendar Cita
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // Variables globales
+    let currentPatients = [];
+    let filteredPatients = [];
+    let currentPage = 1;
+    let patientsPerPage = 6;
+    let selectedPatientId = null;
+
+    // Función para inicializar datos desde HTML
+    function initializeData() {
+        currentPatients = [];
+        const patientElements = document.querySelectorAll('.patient-item');
+        
+        patientElements.forEach(element => {
+            try {
+                const appointmentsData = element.dataset.appointments || '[]';
+                const patient = {
+                    id: element.dataset.id,
+                    firstName: element.dataset.firstname || '',
+                    lastName: element.dataset.lastname || '',
+                    phone: element.dataset.phone || '',
+                    email: element.dataset.email || '',
+                    age: element.dataset.age === 'N/A' ? null : parseInt(element.dataset.age),
+                    totalAppointments: parseInt(element.dataset.totalappointments) || 0,
+                    birthdate: element.dataset.birthdate || '',
+                    allergies: element.dataset.allergies || 'Ninguna',
+                    appointments: JSON.parse(appointmentsData)
+                };
+                currentPatients.push(patient);
+            } catch (error) {
+                console.error('Error procesando paciente:', error, element.dataset);
+            }
+        });
+        
+        filteredPatients = [...currentPatients];
+        console.log(`Pacientes cargados: ${currentPatients.length}`);
+        
+        // Actualizar estadísticas
+        updateStatistics();
+    }
+
+    // Función para actualizar estadísticas
+    function updateStatistics() {
+        if (currentPatients.length === 0) return;
+        
+        // Edad promedio
+        const ages = currentPatients.filter(p => p.age).map(p => p.age);
+        const avgAge = ages.length > 0 ? Math.round(ages.reduce((a, b) => a + b) / ages.length) : 0;
+        const edadPromedioElem = document.getElementById('edad-promedio');
+        if (edadPromedioElem) edadPromedioElem.textContent = avgAge;
+        
+        // Citas activas (pendientes + confirmadas)
+        let activeAppointments = 0;
+        let todayAppointments = 0;
+        const today = new Date().toISOString().split('T')[0];
+        
+        currentPatients.forEach(patient => {
+            patient.appointments.forEach(appointment => {
+                // Citas activas
+                if (appointment.estado === 'pendiente' || appointment.estado === 'confirmada') {
+                    activeAppointments++;
+                }
+                // Citas de hoy
+                if (appointment.fecha === today) {
+                    todayAppointments++;
+                }
+            });
+        });
+        
+        const citasActivasElem = document.getElementById('citas-activas');
+        const citasHoyElem = document.getElementById('citas-hoy');
+        if (citasActivasElem) citasActivasElem.textContent = activeAppointments;
+        if (citasHoyElem) citasHoyElem.textContent = todayAppointments;
+    }
+
+    // Función para mostrar modal del paciente
+    function showPatientModal(patientId) {
+        const patient = currentPatients.find(p => p.id === patientId);
+        if (!patient) {
+            console.error('Paciente no encontrado:', patientId);
+            return;
+        }
+
+        const modal = document.getElementById('patient-detail-modal');
+        
+        // Actualizar información del paciente
+        document.getElementById('patient-modal-title').textContent = 
+            `Historial de ${patient.firstName} ${patient.lastName}`;
+        document.getElementById('patient-fullname').textContent = 
+            `${patient.firstName} ${patient.lastName}`;
+        document.getElementById('patient-phone').textContent = 
+            patient.phone || 'Sin teléfono';
+        document.getElementById('patient-email').textContent = patient.email;
+        document.getElementById('patient-age').textContent = 
+            patient.age ? `${patient.age} años` : 'No especificada';
+        document.getElementById('patient-allergies').textContent = 
+            patient.allergies || 'Ninguna';
+
+        // Mostrar citas del paciente
+        renderPatientAppointments(patient);
+
+        // Mostrar modal
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        
+        console.log(`Modal abierto para paciente: ${patient.firstName} ${patient.lastName}`);
+    }
+
+    // Función para cerrar modal
+    function closePatientModal() {
+        const modal = document.getElementById('patient-detail-modal');
+        modal.classList.add('hidden');
+        document.body.style.overflow = 'auto';
+    }
+
+    // Función para renderizar citas del paciente (con filtros)
+    function renderPatientAppointments(patient) {
+        const appointmentsContainer = document.getElementById('patient-appointments');
+        const totalAppointmentsSpan = document.getElementById('total-appointments');
+        const filteredCountSpan = document.getElementById('filtered-count');
+        const totalCountModalSpan = document.getElementById('total-count-modal');
+        
+        // Obtener valores de los filtros
+        const statusFilter = document.getElementById('modal-status-filter')?.value || 'all';
+        const periodFilter = document.getElementById('modal-period-filter')?.value || 'all';
+        
+        let filteredAppointments = patient.appointments || [];
+        const totalAppointments = filteredAppointments.length;
+        
+        // Aplicar filtro por estado
+        if (statusFilter !== 'all') {
+            filteredAppointments = filteredAppointments.filter(appointment => 
+                appointment.estado === statusFilter
+            );
+        }
+        
+        // Aplicar filtro por período
+        if (periodFilter !== 'all') {
+            const now = new Date();
+            filteredAppointments = filteredAppointments.filter(appointment => {
+                if (!appointment.fecha) return false;
+                const appointmentDate = new Date(appointment.fecha);
+                
+                switch (periodFilter) {
+                    case 'dia':
+                        return appointmentDate.toDateString() === now.toDateString();
+                    case 'semana':
+                        const weekStart = new Date(now);
+                        weekStart.setDate(now.getDate() - now.getDay());
+                        return appointmentDate >= weekStart;
+                    case 'mes':
+                        return appointmentDate.getMonth() === now.getMonth() && 
+                            appointmentDate.getFullYear() === now.getFullYear();
+                    case '3meses':
+                        const threeMonthsAgo = new Date(now);
+                        threeMonthsAgo.setMonth(now.getMonth() - 3);
+                        return appointmentDate >= threeMonthsAgo;
+                    default:
+                        return true;
+                }
+            });
+        }
+        
+        // Ordenar por fecha (más reciente primero)
+        filteredAppointments.sort((a, b) => {
+            const dateA = a.fecha ? new Date(a.fecha) : new Date(0);
+            const dateB = b.fecha ? new Date(b.fecha) : new Date(0);
+            return dateB - dateA;
+        });
+        
+        // Renderizar citas
+        appointmentsContainer.innerHTML = '';
+        
+        if (filteredAppointments.length === 0) {
+            appointmentsContainer.innerHTML = `
+                <div class="text-center py-6 md:py-8 text-gray-500">
+                    <i class="fas fa-calendar-times text-2xl md:text-3xl mb-2 md:mb-3"></i>
+                    <p class="text-sm md:text-base">No hay citas que coincidan con los filtros seleccionados</p>
+                </div>
+            `;
+        } else {
+            filteredAppointments.forEach(appointment => {
+                // Determinar clase CSS según estado
+                let statusClass = '';
+                let statusIcon = '';
+                let statusText = '';
+                
+                switch(appointment.estado) {
+                    case 'pendiente':
+                        statusClass = 'border-yellow-500 bg-yellow-50';
+                        statusIcon = 'fas fa-clock text-yellow-600';
+                        statusText = 'Pendiente';
+                        break;
+                    case 'confirmada':
+                        statusClass = 'border-blue-500 bg-blue-50';
+                        statusIcon = 'fas fa-check-circle text-blue-600';
+                        statusText = 'Confirmada';
+                        break;
+                    case 'cancelada':
+                        statusClass = 'border-red-500 bg-red-50';
+                        statusIcon = 'fas fa-times-circle text-red-600';
+                        statusText = 'Cancelada';
+                        break;
+                    case 'completada':
+                        statusClass = 'border-green-500 bg-green-50';
+                        statusIcon = 'fas fa-check-circle text-green-600';
+                        statusText = 'Completada';
+                        break;
+                    default:
+                        statusClass = 'border-gray-500 bg-gray-50';
+                        statusIcon = 'fas fa-question-circle text-gray-600';
+                        statusText = appointment.estado || 'Desconocido';
+                }
+                
+                const appointmentElement = document.createElement('div');
+                appointmentElement.className = `p-3 md:p-4 rounded-lg border-l-4 ${statusClass} appointment-item`;
+                
+                appointmentElement.innerHTML = `
+                    <div class="flex flex-col md:flex-row md:items-center justify-between">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="font-medium text-gray-800 text-sm md:text-base">${appointment.motivo || 'Consulta dental'}</h4>
+                                    <div class="flex flex-col md:flex-row md:flex-wrap gap-1 md:gap-3 mt-1 md:mt-2">
+                                        <div class="flex items-center text-xs md:text-sm text-gray-600">
+                                            <i class="far fa-calendar mr-1 md:mr-2"></i>
+                                            <span>${formatDate(appointment.fecha)}</span>
+                                        </div>
+                                        <div class="flex items-center text-xs md:text-sm text-gray-600">
+                                            <i class="far fa-clock mr-1 md:mr-2"></i>
+                                            <span>${appointment.hora || '--:--'}</span>
+                                        </div>
+                                        <div class="flex items-center text-xs md:text-sm">
+                                            <i class="${statusIcon} mr-1 md:mr-2"></i>
+                                            <span>${statusText}</span>
+                                        </div>
+                                    </div>
+                                    ${appointment.notas ? `
+                                    <div class="mt-2 md:mt-3 p-2 bg-white rounded border border-gray-200">
+                                        <p class="text-xs md:text-sm text-gray-600"><i class="far fa-sticky-note mr-1 md:mr-2"></i>${appointment.notas}</p>
+                                    </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                appointmentsContainer.appendChild(appointmentElement);
+            });
+        }
+        
+        // Actualizar contadores
+        totalAppointmentsSpan.textContent = totalAppointments;
+        filteredCountSpan.textContent = filteredAppointments.length;
+        totalCountModalSpan.textContent = totalAppointments;
+        
+        console.log(`Mostrando ${filteredAppointments.length} de ${totalAppointments} citas del paciente`);
+    }
+
+    // Función CORREGIDA para formatear fechas - Soluciona problema de zona horaria
+    function formatDate(dateString) {
+        if (!dateString) return 'Fecha no especificada';
+        
+        console.log('Procesando fecha:', dateString); // Para debug
+        
+        try {
+            // SOLUCIÓN: Usar fecha local sin considerar hora
+            // Si la fecha viene como "2024-01-15", crear fecha local
+            if (dateString.match(/^\d{4}-\d{2}-\d{2}$/)) {
+                // Formato YYYY-MM-DD
+                const [year, month, day] = dateString.split('-');
+                // Crear fecha en hora local (sin UTC)
+                const date = new Date(year, month - 1, day);
+                
+                // Nombres en español
+                const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+                const daysShort = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+                const months = [
+                    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+                    'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+                ];
+                const monthsShort = [
+                    'ene', 'feb', 'mar', 'abr', 'may', 'jun',
+                    'jul', 'ago', 'sep', 'oct', 'nov', 'dic'
+                ];
+                
+                const dayOfWeek = date.getDay();
+                const dayOfMonth = date.getDate();
+                const monthIndex = date.getMonth();
+                const yearNum = date.getFullYear();
+                
+                console.log(`Fecha procesada: ${days[dayOfWeek]}, ${dayOfMonth} de ${months[monthIndex]}`); // Para debug
+                
+                if (window.innerWidth < 768) {
+                    return `${daysShort[dayOfWeek]}, ${dayOfMonth} ${monthsShort[monthIndex]} ${yearNum}`;
+                } else {
+                    return `${days[dayOfWeek]}, ${dayOfMonth} de ${months[monthIndex]} de ${yearNum}`;
+                }
+            }
+            
+            // Si no es formato YYYY-MM-DD, intentar otros formatos
+            const date = new Date(dateString);
+            if (isNaN(date.getTime())) {
+                return dateString;
+            }
+            
+            return date.toLocaleDateString('es-ES', {
+                weekday: window.innerWidth < 768 ? 'short' : 'long',
+                year: 'numeric',
+                month: window.innerWidth < 768 ? 'short' : 'long',
+                day: 'numeric'
+            });
+            
+        } catch (e) {
+            console.error('Error formateando fecha:', e);
+            return dateString;
+        }
+    }
+
+    // Función para buscar pacientes
+    function filterPatients() {
+        const searchTerm = document.getElementById('search-input').value.toLowerCase();
+        
+        if (!searchTerm.trim()) {
+            // Si no hay término de búsqueda, mostrar todos
+            filteredPatients = [...currentPatients];
+        } else {
+            filteredPatients = currentPatients.filter(patient => {
+                const fullName = `${patient.firstName} ${patient.lastName}`.toLowerCase();
+                const phone = (patient.phone || '').toLowerCase();
+                const email = (patient.email || '').toLowerCase();
+                
+                // Buscar en nombre, teléfono o email
+                return fullName.includes(searchTerm) || 
+                       phone.includes(searchTerm) || 
+                       email.includes(searchTerm);
+            });
+        }
+        
+        // Aplicar ordenamiento actual
+        applySorting();
+        
+        // Volver a la primera página
+        currentPage = 1;
+        
+        // Renderizar pacientes
+        renderPatients();
+        
+        console.log(`Búsqueda realizada: "${searchTerm}". Encontrados: ${filteredPatients.length} pacientes`);
+    }
+
+    // Función para aplicar ordenamiento
+    function applySorting() {
+        const sortValue = document.getElementById('sort-select').value;
+        
+        filteredPatients.sort((a, b) => {
+            switch (sortValue) {
+                case 'name_asc':
+                    return `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`);
+                case 'name_desc':
+                    return `${b.firstName} ${b.lastName}`.localeCompare(`${a.firstName} ${a.lastName}`);
+                case 'age_asc':
+                    return (a.age || 0) - (b.age || 0);
+                case 'age_desc':
+                    return (b.age || 0) - (a.age || 0);
+                case 'appointments_desc':
+                    return b.totalAppointments - a.totalAppointments;
+                default:
+                    return 0;
+            }
+        });
+    }
+
+    // Función para renderizar pacientes con paginación
+    function renderPatients() {
+        const totalPages = Math.ceil(filteredPatients.length / patientsPerPage);
+        
+        // Calcular índice inicial y final para la paginación
+        const startIndex = (currentPage - 1) * patientsPerPage;
+        const endIndex = startIndex + patientsPerPage;
+        const patientsToShow = filteredPatients.slice(startIndex, endIndex);
+
+        // Obtener todos los elementos de pacientes
+        const allPatientElements = document.querySelectorAll('.patient-item');
+        
+        // Ocultar todos los pacientes primero
+        allPatientElements.forEach(element => {
+            element.classList.add('hidden');
+            element.classList.remove('selected');
+        });
+        
+        // Mostrar solo los pacientes de la página actual
+        patientsToShow.forEach(patient => {
+            const patientElement = document.querySelector(`.patient-item[data-id="${patient.id}"]`);
+            if (patientElement) {
+                patientElement.classList.remove('hidden');
+                
+                // Resaltar si está seleccionado
+                if (selectedPatientId === patient.id) {
+                    patientElement.classList.add('selected');
+                }
+            }
+        });
+
+        // Actualizar información de resultados
+        updateResultsInfo();
+        
+        // Actualizar paginación
+        updatePagination(totalPages);
+        
+        console.log(`Página ${currentPage} de ${totalPages}, mostrando ${patientsToShow.length} pacientes`);
+    }
+
+    // Función para actualizar información de resultados
+    function updateResultsInfo() {
+        const showingCount = Math.min(filteredPatients.length, currentPage * patientsPerPage);
+        const startCount = (currentPage - 1) * patientsPerPage + 1;
+        
+        document.getElementById('showing-count').textContent = showingCount;
+        document.getElementById('results-info').textContent = 
+            `Mostrando ${startCount}-${showingCount} de ${filteredPatients.length} pacientes`;
+    }
+
+    // Función para actualizar paginación
+    function updatePagination(totalPages) {
+        const paginationNumbers = document.getElementById('pagination-numbers');
+        const prevBtn = document.getElementById('prev-page');
+        const nextBtn = document.getElementById('next-page');
+
+        // Actualizar estado de botones
+        prevBtn.disabled = currentPage === 1;
+        nextBtn.disabled = currentPage === totalPages || totalPages === 0;
+
+        // Generar números de página
+        paginationNumbers.innerHTML = '';
+        
+        if (totalPages === 0) {
+            const pageBtn = document.createElement('button');
+            pageBtn.className = 'px-2 py-1 md:px-3 md:py-2 rounded-lg bg-gray-100 text-gray-800 text-xs md:text-sm';
+            pageBtn.textContent = '1';
+            pageBtn.disabled = true;
+            paginationNumbers.appendChild(pageBtn);
+            return;
+        }
+        
+        // Determinar cuántos números mostrar según el tamaño de pantalla
+        const maxPages = window.innerWidth < 768 ? 3 : 5;
+        let startPage = Math.max(1, currentPage - Math.floor(maxPages/2));
+        let endPage = Math.min(totalPages, startPage + maxPages - 1);
+        
+        // Ajustar si no hay suficientes páginas
+        if (endPage - startPage < maxPages - 1) {
+            startPage = Math.max(1, endPage - maxPages + 1);
+        }
+
+        // Botón para primera página
+        if (startPage > 1) {
+            const firstPageBtn = document.createElement('button');
+            firstPageBtn.className = 'px-2 py-1 md:px-3 md:py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs md:text-sm';
+            firstPageBtn.textContent = '1';
+            firstPageBtn.addEventListener('click', () => {
+                currentPage = 1;
+                renderPatients();
+            });
+            paginationNumbers.appendChild(firstPageBtn);
+            
+            if (startPage > 2) {
+                const ellipsis = document.createElement('span');
+                ellipsis.className = 'px-2 text-gray-500';
+                ellipsis.textContent = '...';
+                paginationNumbers.appendChild(ellipsis);
+            }
+        }
+
+        // Números de página
+        for (let i = startPage; i <= endPage; i++) {
+            const pageBtn = document.createElement('button');
+            pageBtn.className = `px-2 py-1 md:px-3 md:py-2 rounded-lg ${i === currentPage ? 'bg-blue-600 text-white' : 'bg-gray-100 hover:bg-gray-200 text-gray-800'} text-xs md:text-sm`;
+            pageBtn.textContent = i;
+            pageBtn.addEventListener('click', () => {
+                currentPage = i;
+                renderPatients();
+            });
+            paginationNumbers.appendChild(pageBtn);
+        }
+
+        // Botón para última página
+        if (endPage < totalPages) {
+            if (endPage < totalPages - 1) {
+                const ellipsis = document.createElement('span');
+                ellipsis.className = 'px-2 text-gray-500';
+                ellipsis.textContent = '...';
+                paginationNumbers.appendChild(ellipsis);
+            }
+            
+            const lastPageBtn = document.createElement('button');
+            lastPageBtn.className = 'px-2 py-1 md:px-3 md:py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs md:text-sm';
+            lastPageBtn.textContent = totalPages;
+            lastPageBtn.addEventListener('click', () => {
+                currentPage = totalPages;
+                renderPatients();
+            });
+            paginationNumbers.appendChild(lastPageBtn);
+        }
+    }
+
+    // Función para mostrar/ocultar mensajes
+    function showMessage(type, message) {
+        if (type === 'success') {
+            const successSection = document.getElementById('success-section');
+            const successMessage = document.getElementById('success-message');
+            if (successSection && successMessage) {
+                successMessage.textContent = message;
+                successSection.classList.remove('hidden');
+                setTimeout(() => successSection.classList.add('hidden'), 3000);
+            }
+        } else if (type === 'error') {
+            const errorSection = document.getElementById('error-section');
+            const errorList = document.getElementById('error-list');
+            if (errorSection && errorList) {
+                errorList.textContent = message;
+                errorSection.classList.remove('hidden');
+                setTimeout(() => errorSection.classList.add('hidden'), 5000);
+            }
+        }
+    }
+
+    // Función para ajustar pacientes por página según responsive
+    function adjustPatientsPerPage() {
+        patientsPerPage = window.innerWidth < 768 ? 4 : 6;
+        currentPage = 1;
+        renderPatients();
+    }
+
+    // Inicialización completa
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('DOM cargado, inicializando sistema de pacientes...');
+        
+        try {
+            // 1. Inicializar datos
+            initializeData();
+            
+            // 2. Renderizar pacientes iniciales
+            renderPatients();
+            
+            // 3. Configurar event listeners para búsqueda
+            const searchInput = document.getElementById('search-input');
+            const searchBtn = document.getElementById('search-btn');
+            
+            if (searchInput && searchBtn) {
+                // Búsqueda en tiempo real con debounce
+                let searchTimeout;
+                searchInput.addEventListener('input', () => {
+                    clearTimeout(searchTimeout);
+                    searchTimeout = setTimeout(filterPatients, 300);
+                });
+                
+                // Búsqueda al hacer clic
+                searchBtn.addEventListener('click', filterPatients);
+                
+                // Búsqueda con Enter
+                searchInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        filterPatients();
+                    }
+                });
+            }
+            
+            // 4. Configurar event listener para ordenamiento
+            const sortSelect = document.getElementById('sort-select');
+            if (sortSelect) {
+                sortSelect.addEventListener('change', () => {
+                    applySorting();
+                    currentPage = 1;
+                    renderPatients();
+                    console.log(`Ordenamiento aplicado: ${sortSelect.value}`);
+                });
+            }
+            
+            // 5. Configurar event listeners para paginación
+            const prevPageBtn = document.getElementById('prev-page');
+            const nextPageBtn = document.getElementById('next-page');
+            
+            if (prevPageBtn) {
+                prevPageBtn.addEventListener('click', () => {
+                    if (currentPage > 1) {
+                        currentPage--;
+                        renderPatients();
+                    }
+                });
+            }
+            
+            if (nextPageBtn) {
+                nextPageBtn.addEventListener('click', () => {
+                    const totalPages = Math.ceil(filteredPatients.length / patientsPerPage);
+                    if (currentPage < totalPages) {
+                        currentPage++;
+                        renderPatients();
+                    }
+                });
+            }
+            
+            // 6. DELEGACIÓN DE EVENTOS para los pacientes (MODAL)
+            const patientsList = document.getElementById('patients-list');
+            if (patientsList) {
+                patientsList.addEventListener('click', function(e) {
+                    const patientItem = e.target.closest('.patient-item');
+                    if (!patientItem) return;
+                    
+                    const patientId = patientItem.dataset.id;
+                    selectedPatientId = patientId;
+                    
+                    // Resaltar selección
+                    document.querySelectorAll('.patient-item').forEach(item => {
+                        item.classList.remove('selected');
+                    });
+                    patientItem.classList.add('selected');
+                    
+                    // Abrir modal
+                    showPatientModal(patientId);
+                });
+            }
+            
+            // 7. Configurar event listeners para el modal
+            const closePatientModalBtn = document.getElementById('close-patient-modal');
+            const patientModalCloseBtn = document.getElementById('patient-modal-close');
+            const patientModal = document.getElementById('patient-detail-modal');
+            
+            if (closePatientModalBtn) {
+                closePatientModalBtn.addEventListener('click', closePatientModal);
+            }
+            
+            if (patientModalCloseBtn) {
+                patientModalCloseBtn.addEventListener('click', closePatientModal);
+            }
+            
+            if (patientModal) {
+                patientModal.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('modal-backdrop')) {
+                        closePatientModal();
+                    }
+                });
+                
+                // Cerrar modal con Escape
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && !patientModal.classList.contains('hidden')) {
+                        closePatientModal();
+                    }
+                });
+            }
+            
+            // 8. Configurar filtros dentro del modal
+            const applyModalFiltersBtn = document.getElementById('apply-modal-filters');
+            const modalStatusFilter = document.getElementById('modal-status-filter');
+            const modalPeriodFilter = document.getElementById('modal-period-filter');
+            
+            if (applyModalFiltersBtn) {
+                applyModalFiltersBtn.addEventListener('click', () => {
+                    if (selectedPatientId) {
+                        const patient = currentPatients.find(p => p.id === selectedPatientId);
+                        if (patient) {
+                            renderPatientAppointments(patient);
+                            console.log('Filtros aplicados en el modal');
+                        }
+                    }
+                });
+            }
+            
+            // Aplicar filtros automáticamente al cambiar
+            if (modalStatusFilter) {
+                modalStatusFilter.addEventListener('change', () => {
+                    if (selectedPatientId) {
+                        const patient = currentPatients.find(p => p.id === selectedPatientId);
+                        if (patient) renderPatientAppointments(patient);
+                    }
+                });
+            }
+            
+            if (modalPeriodFilter) {
+                modalPeriodFilter.addEventListener('change', () => {
+                    if (selectedPatientId) {
+                        const patient = currentPatients.find(p => p.id === selectedPatientId);
+                        if (patient) renderPatientAppointments(patient);
+                    }
+                });
+            }
+            
+            // 9. Configurar botón de agendar cita en el modal
+            const scheduleAppointmentBtn = document.getElementById('schedule-appointment-btn');
+            if (scheduleAppointmentBtn) {
+                scheduleAppointmentBtn.addEventListener('click', () => {
+                    if (selectedPatientId) {
+                        const patient = currentPatients.find(p => p.id === selectedPatientId);
+                        if (patient) {
+                            showMessage('success', `Redirigiendo para agendar cita con ${patient.firstName} ${patient.lastName}`);
+                            // Aquí puedes redirigir: window.location.href = `/agendar_cita?paciente_id=${selectedPatientId}`;
+                            closePatientModal();
+                        }
+                    } else {
+                        showMessage('error', 'Selecciona un paciente primero');
+                    }
+                });
+            }
+            
+            // 10. Configurar botón de agregar paciente
+            const quickAddPatientBtn = document.getElementById('quick-add-patient');
+            if (quickAddPatientBtn) {
+                quickAddPatientBtn.addEventListener('click', () => {
+                    showMessage('success', 'Redirigiendo a formulario para agregar nuevo paciente');
+                    // Aquí puedes redirigir: window.location.href = '/nuevo_paciente';
+                });
+            }
+            
+            // 11. Configurar responsive
+            window.addEventListener('resize', adjustPatientsPerPage);
+            
+            // 12. Mensaje inicial
+            if (currentPatients.length > 0) {
+                setTimeout(() => {
+                    showMessage('success', `Sistema cargado correctamente. ${currentPatients.length} pacientes encontrados.`);
+                }, 500);
+            }
+            
+            console.log('Sistema de pacientes inicializado correctamente');
+            console.log('Funcionalidades activas:');
+            console.log('- Búsqueda de pacientes');
+            console.log('- Ordenamiento (nombre, edad, citas)');
+            console.log('- Paginación responsive');
+            console.log('- Modal con detalles y citas');
+            console.log('- Filtros de citas en el modal');
+            console.log('- Estadísticas automáticas');
+            
+        } catch (error) {
+            console.error('Error durante la inicialización:', error);
+            showMessage('error', 'Error al inicializar el sistema de pacientes');
+        }
+    });
+</script>
+</body>
+</html>

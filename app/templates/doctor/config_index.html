@@ -1,0 +1,1700 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuración - Sonrisa Perfecta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+        .hero-gradient {
+            background: linear-gradient(135deg, #0220a7 0%, #5407a1 100%);
+        }
+        .config-section {
+            transition: all 0.3s ease;
+        }
+        .config-section:hover {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .error-message {
+            display: none;
+            color: #e53e3e;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        .preview-card {
+            transition: transform 0.3s ease;
+        }
+        .preview-card:hover {
+            transform: translateY(-5px);
+        }
+        .drag-handle {
+            cursor: move;
+        }
+        .sortable-ghost {
+            opacity: 0.4;
+        }
+        .schedule-day {
+            transition: all 0.3s ease;
+        }
+        .schedule-day.active {
+            background-color: #3b82f6;
+            color: white;
+        }
+        .time-input {
+            width: 80px;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header/Navbar -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center">
+                <i class="fas fa-tooth text-blue-500 text-2xl mr-2"></i>
+                <h1 class="text-xl font-bold text-gray-800">Configuración - Sonrisa Perfecta</h1>
+            </div>
+            <div class="flex space-x-4">
+                <button id="previewBtn" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition">
+                    <i class="fas fa-eye mr-2"></i>Vista Previa
+                </button>
+                <button id="saveBtn" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition">
+                    <i class="fas fa-save mr-2"></i>Guardar Cambios
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Panel de Configuración -->
+            <div class="lg:col-span-2 space-y-8">
+                <!-- Información General -->
+                <section class="config-section bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">
+                            <i class="fas fa-info-circle text-blue-500 mr-2"></i>
+                            Información General
+                        </h2>
+                        <div class="flex items-center space-x-2">
+                            <input type="checkbox" id="general-enabled" class="h-5 w-5 text-blue-500 rounded" name="general_enabled" checked>
+                            <label for="general-enabled" class="text-gray-700">Mostrar sección</label>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label for="clinic-name" class="block text-sm font-medium text-gray-700 mb-1">Nombre del Consultorio</label>
+                            <input type="text" id="clinic-name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="Sonrisa Perfecta">
+                            <div class="error-message" id="clinic-name-error"></div>
+                        </div>
+                        
+                        <div>
+                            <label for="clinic-slogan" class="block text-sm font-medium text-gray-700 mb-1">Eslogan</label>
+                            <input type="text" id="clinic-slogan" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="Tu salud dental es nuestra prioridad">
+                            <div class="error-message" id="clinic-slogan-error"></div>
+                        </div>
+                        
+                        <div>
+                            <label for="clinic-description" class="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
+                            <textarea id="clinic-description" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">Somos un consultorio dental comprometido con ofrecerte la mejor atención y los tratamientos más avanzados para cuidar de tu sonrisa.</textarea>
+                            <div class="error-message" id="clinic-description-error"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Información de Contacto -->
+                <section class="config-section bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">
+                            <i class="fas fa-address-book text-blue-500 mr-2"></i>
+                            Información de Contacto
+                        </h2>
+                        <div class="flex items-center space-x-2">
+                            <input type="checkbox" id="contact-enabled" class="h-5 w-5 text-blue-500 rounded" name="contact_enabled" checked>
+                            <label for="contact-enabled" class="text-gray-700">Mostrar sección</label>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="clinic-address" class="block text-sm font-medium text-gray-700 mb-1">Dirección</label>
+                            <input type="text" id="clinic-address" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="Av. Principal #123, Col. Centro">
+                            <div class="error-message" id="clinic-address-error"></div>
+                        </div>
+                        
+                        <div>
+                            <label for="clinic-city" class="block text-sm font-medium text-gray-700 mb-1">Ciudad</label>
+                            <input type="text" id="clinic-city" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="Ciudad de México">
+                            <div class="error-message" id="clinic-city-error"></div>
+                        </div>
+                        
+                        <div>
+                            <label for="clinic-phone" class="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
+                            <input type="text" id="clinic-phone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="(55) 1234-5678">
+                            <div class="error-message" id="clinic-phone-error"></div>
+                        </div>
+                        
+                        <div>
+                            <label for="clinic-email" class="block text-sm font-medium text-gray-700 mb-1">Correo Electrónico</label>
+                            <input type="email" id="clinic-email" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="info@sonrisaperfecta.com">
+                            <div class="error-message" id="clinic-email-error"></div>
+                        </div>
+                        
+                        <div>
+                            <label for="clinic-whatsapp" class="block text-sm font-medium text-gray-700 mb-1">WhatsApp</label>
+                            <input type="text" id="clinic-whatsapp" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="(55) 1234-5678">
+                            <div class="error-message" id="clinic-whatsapp-error"></div>
+                        </div>
+                        
+                        <div>
+                            <label for="clinic-facebook" class="block text-sm font-medium text-gray-700 mb-1">Facebook</label>
+                            <input type="text" id="clinic-facebook" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="/sonrisaperfecta">
+                            <div class="error-message" id="clinic-facebook-error"></div>
+                        </div>
+                        
+                        <div>
+                            <label for="clinic-instagram" class="block text-sm font-medium text-gray-700 mb-1">Instagram</label>
+                            <input type="text" id="clinic-instagram" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="@sonrisaperfecta">
+                            <div class="error-message" id="clinic-instagram-error"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Horarios de Atención del Consultorio -->
+                <section class="config-section bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">
+                            <i class="fas fa-clock text-blue-500 mr-2"></i>
+                            Horarios del Consultorio
+                        </h2>
+                        <div class="flex items-center space-x-2">
+                            <input type="checkbox" id="hours-enabled" class="h-5 w-5 text-blue-500 rounded" name="hours_enabled" checked>
+                            <label for="hours-enabled" class="text-gray-700">Mostrar sección</label>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        {% set dias = [
+                            {'id': 'lunes', 'nombre': 'Lunes'},
+                            {'id': 'martes', 'nombre': 'Martes'},
+                            {'id': 'miercoles', 'nombre': 'Miércoles'},
+                            {'id': 'jueves', 'nombre': 'Jueves'},
+                            {'id': 'viernes', 'nombre': 'Viernes'},
+                            {'id': 'sabado', 'nombre': 'Sábado'},
+                            {'id': 'domingo', 'nombre': 'Domingo'}
+                        ] %}
+                        
+                        {% for dia in dias %}
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center">
+                                <input type="checkbox" id="{{ dia.id }}-active" 
+                                class="h-5 w-5 text-blue-500 rounded day-active-checkbox"
+                                data-day="{{ dia.id }}"
+                                {% if config.horarios_consultorio.get(dia.id, {}).get('activo', False) %}checked{% endif %}>
+                                <label for="{{ dia.id }}-active" class="ml-2 text-gray-700">{{ dia.nombre }}</label>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Hora inicio</label>
+                                <input type="time" id="{{ dia.id }}-start" 
+                                class="day-start-time w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+                                data-day="{{ dia.id }}"
+                                value="{{ config.horarios_consultorio.get(dia.id, {}).get('inicio', '') }}"
+                                {% if not config.horarios_consultorio.get(dia.id, {}).get('activo', False) %}{% endif %}>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Hora fin</label>
+                                <input type="time" id="{{ dia.id }}-fin" 
+                                class="day-end-time w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+                                data-day="{{ dia.id }}"
+                                value="{{ config.horarios_consultorio.get(dia.id, {}).get('fin', '') }}"
+                                {% if not config.horarios_consultorio.get(dia.id, {}).get('activo', False) %}{% endif %}>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        
+                        <div class="mt-4">
+                            <label for="horarios-notas" class="block text-sm font-medium text-gray-700 mb-1">Notas adicionales</label>
+                            <input type="text" id="horarios-notas" 
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+                                value="{{ config.horarios_consultorio.get('notas', '') }}"
+                                placeholder="Ej: Cerrado los días festivos">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Doctores -->
+                <!-- Sección de Doctores - MODIFICADA -->
+<section class="config-section bg-white rounded-lg shadow-md p-6">
+    <div class="flex items-center justify-between mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">
+            <i class="fas fa-user-md text-blue-500 mr-2"></i>
+            Doctores
+        </h2>
+        <div class="flex items-center space-x-2">
+            <input type="checkbox" id="doctors-enabled" class="h-5 w-5 text-blue-500 rounded" name="doctors_enabled" checked>
+            <label for="doctors-enabled" class="text-gray-700">Mostrar sección</label>
+        </div>
+    </div>
+    
+    <div id="doctors-container" class="space-y-6">
+        <!-- Doctor Principal -->
+        <div class="doctor-card border-2 border-blue-300 rounded-lg p-4 bg-blue-50" data-doctor-type="principal">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-800">Doctor Principal</h3>
+                    <p class="text-sm text-gray-600">Tus datos de registro</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span class="px-2 py-1 bg-blue-500 text-white text-xs rounded-full">
+                        <i class="fas fa-user-circle mr-1"></i> Tú
+                    </span>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
+                    <input type="text" class="doctor-name w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50" 
+                           value="{{ config.doctores[0].nombre if config.doctores and config.doctores[0] else current_user.name }}" readonly>
+                    <p class="text-xs text-gray-500 mt-1">Nombre de tu registro</p>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
+                    {% if config.doctores and config.doctores[0] and config.doctores[0].telefono %}
+                    <input type="text" class="doctor-phone w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50" 
+                           value="{{ config.doctores[0].telefono }}" readonly>
+                    <p class="text-xs text-gray-500 mt-1">Teléfono de tu registro</p>
+                    {% else %}
+                    <input type="text" class="doctor-phone w-full px-3 py-2 border border-gray-300 rounded-lg" 
+                           placeholder="Ingresa tu teléfono" value="">
+                    {% endif %}
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Especialidad</label>
+                    <input type="text" class="doctor-specialty w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" 
+                           value="{{ config.doctores[0].especialidad if config.doctores and config.doctores[0] else 'Odontología General' }}">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Correo Electrónico</label>
+                    {% if config.doctores and config.doctores[0] and config.doctores[0].email %}
+                    <input type="email" class="doctor-email w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50" 
+                           value="{{ config.doctores[0].email }}" readonly>
+                    <p class="text-xs text-gray-500 mt-1">Correo de tu registro</p>
+                    {% else %}
+                    <input type="email" class="doctor-email w-full px-3 py-2 border border-gray-300 rounded-lg" 
+                           placeholder="Ingresa tu correo" value="{{ current_user.email if current_user.is_authenticated else '' }}">
+                    {% endif %}
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
+                    <textarea class="doctor-description w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" rows="2">
+{% if config.doctores and config.doctores[0] and config.doctores[0].descripcion %}{{ config.doctores[0].descripcion }}{% else %}Especialista en odontología. Comprometido con ofrecer la mejor atención dental a mis pacientes.{% endif %}
+                    </textarea>
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Especialidades (separadas por coma)</label>
+                    <input type="text" class="doctor-specialties w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" 
+                           value="{{ config.doctores[0].especialidades if config.doctores and config.doctores[0] else 'Odontología General' }}">
+                </div>
+            </div>
+            
+            <!-- Horarios del Doctor Principal -->
+            <!-- Horarios del Doctor Principal -->
+            <div class="mt-6 pt-4 border-t border-gray-300">
+                <h4 class="text-lg font-semibold text-gray-800 mb-3">
+                    <i class="fas fa-calendar-alt text-blue-500 mr-2"></i>
+                    Tu Horario Laboral
+                </h4>
+                
+                <div class="mb-4">
+                    <div class="flex flex-wrap gap-2 mb-4" id="principal-schedule-days">
+                        {% set dias = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'] %}
+                        {% for dia in dias %}
+                        <button class="schedule-day px-3 py-1 rounded-lg border border-gray-300 bg-gray-100 hover:bg-gray-200" data-day="{{ dia }}">
+                            {{ dia[:1]|upper }}{{ dia[1:] }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="schedule-times grid grid-cols-1 md:grid-cols-2 gap-4" id="principal-schedule-times">
+                        {% for dia in dias %}
+                        <div class="day-schedule {% if not loop.first %}hidden{% endif %}" data-day="{{ dia }}">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-medium">{{ dia[:1]|upper }}{{ dia[1:] }}</span>
+                                <div class="flex items-center">
+                                    {# Extraer disponibilidad directamente de Firebase #}
+                                    {% set disponibilidad_dia = {} %}
+                                    {% if config.doctores and config.doctores[0] and config.doctores[0].disponibilidad and dia in config.doctores[0].disponibilidad %}
+                                        {% set disponibilidad_dia = config.doctores[0].disponibilidad[dia] %}
+                                    {% endif %}
+                                    
+                                    <input type="checkbox" class="day-off mr-2" id="principal-{{ dia }}-off" 
+                                        data-day="{{ dia }}" 
+                                        {% if disponibilidad_dia.get('isDayOff', False) %}checked{% endif %}>
+                                    <label for="principal-{{ dia }}-off" class="text-sm">Día libre</label>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <input type="time" class="time-start border border-gray-300 rounded px-2 py-1" 
+                                    data-day="{{ dia }}" 
+                                    value="{{ disponibilidad_dia.get('start', '') }}"
+                                    {% if disponibilidad_dia.get('isDayOff', False) %}disabled{% endif %}
+                                    placeholder="--:--">
+                                <span>a</span>
+                                <input type="time" class="time-end border border-gray-300 rounded px-2 py-1" 
+                                    data-day="{{ dia }}" 
+                                    value="{{ disponibilidad_dia.get('end', '') }}"
+                                    {% if disponibilidad_dia.get('isDayOff', False) %}disabled{% endif %}
+                                    placeholder="--:--">
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="flex justify-between items-center">
+                    <button class="copy-schedule bg-blue-100 text-blue-700 px-3 py-1 rounded-lg text-sm hover:bg-blue-200" data-doctor-type="principal">
+                        <i class="fas fa-copy mr-1"></i>Copiar horario a otros días
+                    </button>
+                    <button class="reset-schedule bg-gray-100 text-gray-700 px-3 py-1 rounded-lg text-sm hover:bg-gray-200" data-doctor-type="principal">
+                        <i class="fas fa-undo mr-1"></i>Restablecer
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Doctores existentes adicionales -->
+        {% if config.doctores and config.doctores|length > 1 %}
+            {% for doctor in config.doctores %}
+                {% if not loop.first %}
+                <div class="doctor-card border border-gray-200 rounded-lg p-4" data-doctor-id="{{ doctor.id }}" data-doctor-index="{{ loop.index0 }}">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-gray-800">Doctor {{ loop.index }}</h3>
+                        <div class="flex space-x-2">
+                            <button class="doctor-move-up text-blue-500 hover:text-blue-700">
+                                <i class="fas fa-arrow-up"></i>
+                            </button>
+                            <button class="doctor-move-down text-blue-500 hover:text-blue-700">
+                                <i class="fas fa-arrow-down"></i>
+                            </button>
+                            <button class="doctor-remove text-red-500 hover:text-red-700">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
+                            <input type="text" class="doctor-name w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" 
+                                   value="{{ doctor.nombre }}">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Especialidad</label>
+                            <input type="text" class="doctor-specialty w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" 
+                                   value="{{ doctor.especialidad }}">
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
+                            <textarea class="doctor-description w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" rows="2">{{ doctor.descripcion }}</textarea>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Especialidades (separadas por coma)</label>
+                            <input type="text" class="doctor-specialties w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" 
+                                   value="{{ doctor.especialidades }}">
+                        </div>
+                    </div>
+                    
+                    <!-- Horarios para doctores adicionales -->
+                    <div class="mt-6 pt-4 border-t border-gray-200">
+                        <h4 class="text-lg font-semibold text-gray-800 mb-3">
+                            <i class="fas fa-calendar-alt text-blue-500 mr-2"></i>
+                            Horario del Doctor
+                        </h4>
+                        <!-- Los horarios para doctores adicionales se generan dinámicamente con JS -->
+                    </div>
+                </div>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+    </div>
+    
+    <button id="add-doctor" class="mt-4 bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition">
+        <i class="fas fa-plus mr-2"></i>Agregar Doctor Adicional
+    </button>
+    
+    <div class="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+        <p class="text-sm text-blue-800">
+            <i class="fas fa-info-circle mr-2"></i>
+            Tu información personal se obtiene automáticamente de tu registro. Puedes agregar doctores adicionales que trabajen en tu consultorio.
+        </p>
+    </div>
+</section>
+
+                <!-- Tratamientos -->
+                <section class="config-section bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">
+                            <i class="fas fa-teeth text-blue-500 mr-2"></i>
+                            Tratamientos
+                        </h2>
+                        <div class="flex items-center space-x-2">
+                            <input type="checkbox" id="treatments-enabled" class="h-5 w-5 text-blue-500 rounded" name="treatments_enabled" checked>
+                            <label for="treatments-enabled" class="text-gray-700">Mostrar sección</label>
+                        </div>
+                    </div>
+                    
+                    <div id="treatments-container" class="space-y-4">
+                        <!-- Tratamiento 1 -->
+                        <div class="treatment-card border border-gray-200 rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-semibold text-gray-800">Tratamiento 1</h3>
+                                <div class="flex space-x-2">
+                                    <button class="treatment-move-up text-blue-500 hover:text-blue-700">
+                                        <i class="fas fa-arrow-up"></i>
+                                    </button>
+                                    <button class="treatment-move-down text-blue-500 hover:text-blue-700">
+                                        <i class="fas fa-arrow-down"></i>
+                                    </button>
+                                    <button class="treatment-remove text-red-500 hover:text-red-700">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
+                                    <input type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="Limpieza Dental">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Precio</label>
+                                    <input type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="$500 MXN">
+                                </div>
+                                
+                                <div class="md:col-span-2">
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
+                                    <textarea class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" rows="2">Limpieza profesional y eliminación de sarro para mantener tu salud bucal.</textarea>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Duración</label>
+                                    <input type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="30-45 min">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Tratamiento 2 -->
+                        <div class="treatment-card border border-gray-200 rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-semibold text-gray-800">Tratamiento 2</h3>
+                                <div class="flex space-x-2">
+                                    <button class="treatment-move-up text-blue-500 hover:text-blue-700">
+                                        <i class="fas fa-arrow-up"></i>
+                                    </button>
+                                    <button class="treatment-move-down text-blue-500 hover:text-blue-700">
+                                        <i class="fas fa-arrow-down"></i>
+                                    </button>
+                                    <button class="treatment-remove text-red-500 hover:text-red-700">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
+                                    <input type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="Resina Dental">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Precio</label>
+                                    <input type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="$800 MXN">
+                                </div>
+                                
+                                <div class="md:col-span-2">
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
+                                    <textarea class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" rows="2">Restauración estética para caries que se mimetiza con el color natural de tus dientes.</textarea>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Duración</label>
+                                    <input type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="45-60 min">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button id="add-treatment" class="mt-4 bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition">
+                        <i class="fas fa-plus mr-2"></i>Agregar Tratamiento
+                    </button>
+                </section>
+
+                <!-- Promociones -->
+                <section class="config-section bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">
+                            <i class="fas fa-tag text-blue-500 mr-2"></i>
+                            Promociones
+                        </h2>
+                        <div class="flex items-center space-x-2">
+                            <input type="checkbox" id="promotions-enabled" class="h-5 w-5 text-blue-500 rounded" name="promotions_enabled" checked>
+
+                            <label for="promotions-enabled" class="text-gray-700">Mostrar sección</label>
+                        </div>
+                    </div>
+                    
+                    <div id="promotions-container" class="space-y-4">
+                        <!-- Promoción 1 -->
+                        <div class="promotion-card border border-gray-200 rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-semibold text-gray-800">Promoción 1</h3>
+                                <div class="flex space-x-2">
+                                    <button class="promotion-move-up text-blue-500 hover:text-blue-700">
+                                        <i class="fas fa-arrow-up"></i>
+                                    </button>
+                                    <button class="promotion-move-down text-blue-500 hover:text-blue-700">
+                                        <i class="fas fa-arrow-down"></i>
+                                    </button>
+                                    <button class="promotion-remove text-red-500 hover:text-red-700">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Título</label>
+                                    <input type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="Paquete de Blanqueamiento">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Precio Regular</label>
+                                    <input type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="$1,500 MXN">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Precio Promocional</label>
+                                    <input type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" value="$1,200 MXN">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Válido hasta</label>
+                                    <input type="date" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                                
+                                <div class="md:col-span-2">
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
+                                    <textarea class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" rows="2">Incluye limpieza dental y blanqueamiento profesional. ¡Obtén una sonrisa más brillante!</textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button id="add-promotion" class="mt-4 bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition">
+                        <i class="fas fa-plus mr-2"></i>Agregar Promoción
+                    </button>
+                </section>
+            </div>
+            
+            <!-- Panel de Vista Previa -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-lg shadow-md p-6 sticky top-24">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                        <i class="fas fa-eye text-blue-500 mr-2"></i>
+                        Vista Previa
+                    </h2>
+                    
+                    <div class="space-y-6">
+                        <!-- Información General -->
+                        <div class="preview-card bg-blue-50 p-4 rounded-lg">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-2">Información General</h3>
+                            <p class="text-gray-600" id="preview-clinic-name">Sonrisa Perfecta</p>
+                            <p class="text-gray-600" id="preview-clinic-slogan">Tu salud dental es nuestra prioridad</p>
+                        </div>
+                        
+                        <!-- Contacto -->
+                        <div class="preview-card bg-blue-50 p-4 rounded-lg">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-2">Contacto</h3>
+                            <p class="text-gray-600" id="preview-clinic-address">Av. Principal #123, Col. Centro</p>
+                            <p class="text-gray-600" id="preview-clinic-phone">(55) 1234-5678</p>
+                        </div>
+                        
+                        <!-- Horarios -->
+                        <div class="preview-card bg-blue-50 p-4 rounded-lg">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-2">Horarios</h3>
+                            <p class="text-gray-600" id="preview-weekday-hours">Lunes a Viernes: 8:00 AM - 7:00 PM</p>
+                            <p class="text-gray-600" id="preview-weekend-hours">Sábados: 9:00 AM - 2:00 PM</p>
+                        </div>
+                        
+                        <!-- Doctores -->
+                        <div class="preview-card bg-blue-50 p-4 rounded-lg">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-2">Doctores</h3>
+                            <div class="space-y-2">
+                                <p class="text-gray-600" id="preview-doctor-1">Dra. María González - Ortodoncista</p>
+                                <p class="text-gray-600" id="preview-doctor-2">Dr. Carlos Rodríguez - Cirujano Dentista</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Tratamientos -->
+                        <div class="preview-card bg-blue-50 p-4 rounded-lg">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-2">Tratamientos</h3>
+                            <div class="space-y-2">
+                                <p class="text-gray-600" id="preview-treatment-1">Limpieza Dental - $500 MXN</p>
+                                <p class="text-gray-600" id="preview-treatment-2">Resina Dental - $800 MXN</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Promociones -->
+                        <div class="preview-card bg-blue-50 p-4 rounded-lg">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-2">Promociones</h3>
+                            <p class="text-gray-600" id="preview-promotion-1">Paquete de Blanqueamiento - $1,200 MXN</p>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                        <h3 class="text-lg font-semibold text-yellow-800 mb-2">
+                            <i class="fas fa-exclamation-triangle mr-2"></i>Nota Importante
+                        </h3>
+                        <p class="text-yellow-700 text-sm">Los cambios realizados aquí se reflejarán en la página principal de tu consultorio. Asegúrate de guardar los cambios antes de salir.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-8 mt-12">
+        <div class="container mx-auto px-4 text-center">
+            <p>&copy; 2023 Sonrisa Perfecta. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+    // Variables globales - SIN Jinja2
+    let doctorCount = document.querySelectorAll('.doctor-card:not([data-doctor-type="principal"])').length + 1;
+    let treatmentCount = document.querySelectorAll('.treatment-card').length;
+    let promotionCount = document.querySelectorAll('.promotion-card').length;
+    
+    console.log('Doctores iniciales:', doctorCount);
+    console.log('Tratamientos iniciales:', treatmentCount);
+    console.log('Promociones iniciales:', promotionCount);
+    
+    // Función para inicializar horarios sin valores por defecto
+function initializeScheduleWithoutDefaults() {
+    document.querySelectorAll('.doctor-card').forEach((doctorCard) => {
+        // Activar el primer día
+        const firstDayButton = doctorCard.querySelector('.schedule-day');
+        if (firstDayButton) {
+            firstDayButton.classList.add('active');
+            
+            // Mostrar el primer horario
+            const day = firstDayButton.getAttribute('data-day');
+            const daySchedule = doctorCard.querySelector(`.day-schedule[data-day="${day}"]`);
+            if (daySchedule) {
+                daySchedule.style.display = 'block';
+            }
+        }
+        
+        // Inicializar botones de días
+        doctorCard.querySelectorAll('.schedule-day').forEach(button => {
+            button.addEventListener('click', function() {
+                doctorCard.querySelectorAll('.schedule-day').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                
+                this.classList.add('active');
+                
+                doctorCard.querySelectorAll('.day-schedule').forEach(schedule => {
+                    schedule.style.display = 'none';
+                });
+                
+                const day = this.getAttribute('data-day');
+                const daySchedule = doctorCard.querySelector(`.day-schedule[data-day="${day}"]`);
+                if (daySchedule) {
+                    daySchedule.style.display = 'block';
+                }
+            });
+        });
+        
+        // Manejar checkboxes de día libre
+        doctorCard.querySelectorAll('.day-off').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                const daySchedule = this.closest('.day-schedule');
+                const timeInputs = daySchedule.querySelectorAll('input[type="time"]');
+                
+                timeInputs.forEach(input => {
+                    input.disabled = this.checked;
+                    if (this.checked) {
+                        input.value = ''; // Limpiar valor si es día libre
+                    }
+                });
+            });
+            
+            // Aplicar estado inicial
+            if (checkbox.checked) {
+                const daySchedule = checkbox.closest('.day-schedule');
+                const timeInputs = daySchedule.querySelectorAll('input[type="time"]');
+                timeInputs.forEach(input => {
+                    input.disabled = true;
+                    input.value = ''; // Asegurar que esté vacío
+                });
+            }
+        });
+    });
+}
+
+// Reemplaza la llamada a initializeDoctorSchedules() con:
+initializeScheduleWithoutDefaults();
+    
+    // Cargar horarios del doctor principal desde los datos existentes
+   // loadPrincipalDoctorSchedule();
+    
+    // Función para cargar horarios del doctor principal
+    function loadPrincipalDoctorSchedule() {
+        const principalCard = document.querySelector('.doctor-card[data-doctor-type="principal"]');
+        if (!principalCard) return;
+        
+        // Los datos ya están cargados en el HTML via Jinja2
+        // Solo necesitamos inicializar la interactividad
+        const dias = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+        
+        // Para cada día, verificar si hay datos de disponibilidad
+        dias.forEach(day => {
+            const daySchedule = principalCard.querySelector(`.day-schedule[data-day="${day}"]`);
+            if (daySchedule) {
+                // Aquí podrías cargar datos específicos si los tuvieras
+                // Por ahora solo inicializamos los valores por defecto
+                if (day === 'sábado') {
+                    daySchedule.querySelector('.time-start').value = '09:00';
+                    daySchedule.querySelector('.time-end').value = '14:00';
+                } else if (day === 'domingo') {
+                    daySchedule.querySelector('.time-start').value = '09:00';
+                    daySchedule.querySelector('.time-end').value = '14:00';
+                    daySchedule.querySelector('.day-off').checked = true;
+                    daySchedule.querySelector('.time-start').disabled = true;
+                    daySchedule.querySelector('.time-end').disabled = true;
+                }
+            }
+        });
+    }
+    
+    // Función para inicializar horarios de doctores
+    function initializeDoctorSchedules() {
+        document.querySelectorAll('.doctor-card').forEach((doctorCard) => {
+            // Inicializar botones de días
+            doctorCard.querySelectorAll('.schedule-day').forEach(button => {
+                button.addEventListener('click', function() {
+                    // Remover clase active de todos los botones en este card
+                    doctorCard.querySelectorAll('.schedule-day').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    
+                    // Agregar clase active al botón clickeado
+                    this.classList.add('active');
+                    
+                    // Ocultar todos los horarios
+                    doctorCard.querySelectorAll('.day-schedule').forEach(schedule => {
+                        schedule.style.display = 'none';
+                    });
+                    
+                    // Mostrar el horario del día seleccionado
+                    const day = this.getAttribute('data-day');
+                    const daySchedule = doctorCard.querySelector(`.day-schedule[data-day="${day}"]`);
+                    if (daySchedule) {
+                        daySchedule.style.display = 'block';
+                    }
+                });
+                
+                // Activar el primer día por defecto
+                if (!doctorCard.querySelector('.schedule-day.active')) {
+                    const firstButton = doctorCard.querySelector('.schedule-day');
+                    if (firstButton) {
+                        firstButton.click();
+                    }
+                }
+            });
+            
+            // Event listener para checkboxes de día libre
+            doctorCard.querySelectorAll('.day-off').forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    const daySchedule = this.closest('.day-schedule');
+                    const timeInputs = daySchedule.querySelectorAll('input[type="time"]');
+                    
+                    timeInputs.forEach(input => {
+                        input.disabled = this.checked;
+                    });
+                });
+                
+                // Aplicar estado inicial
+                if (checkbox.checked) {
+                    const daySchedule = checkbox.closest('.day-schedule');
+                    const timeInputs = daySchedule.querySelectorAll('input[type="time"]');
+                    timeInputs.forEach(input => {
+                        input.disabled = true;
+                    });
+                }
+            });
+            
+            // Event listener para botón copiar horario
+            const copyButton = doctorCard.querySelector('.copy-schedule');
+            if (copyButton) {
+                copyButton.addEventListener('click', function() {
+                    const doctorType = this.getAttribute('data-doctor-type');
+                    const targetCard = doctorType === 'principal' ? 
+                        document.querySelector('.doctor-card[data-doctor-type="principal"]') : 
+                        this.closest('.doctor-card');
+                    
+                    if (targetCard) {
+                        const activeDayButton = targetCard.querySelector('.schedule-day.active');
+                        if (activeDayButton) {
+                            const activeDay = activeDayButton.getAttribute('data-day');
+                            const activeSchedule = targetCard.querySelector(`.day-schedule[data-day="${activeDay}"]`);
+                            
+                            if (activeSchedule) {
+                                const startTime = activeSchedule.querySelector('.time-start').value;
+                                const endTime = activeSchedule.querySelector('.time-end').value;
+                                const isDayOff = activeSchedule.querySelector('.day-off').checked;
+                                
+                                // Aplicar a todos los días excepto el activo
+                                targetCard.querySelectorAll('.day-schedule').forEach(schedule => {
+                                    if (schedule.getAttribute('data-day') !== activeDay) {
+                                        schedule.querySelector('.time-start').value = startTime;
+                                        schedule.querySelector('.time-end').value = endTime;
+                                        schedule.querySelector('.day-off').checked = isDayOff;
+                                        
+                                        // Actualizar estado de inputs
+                                        const timeInputs = schedule.querySelectorAll('input[type="time"]');
+                                        timeInputs.forEach(input => {
+                                            input.disabled = isDayOff;
+                                        });
+                                    }
+                                });
+                                
+                                alert(`Horario de ${activeDay} copiado a todos los demás días`);
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Event listener para botón restablecer
+            const resetButton = doctorCard.querySelector('.reset-schedule');
+            if (resetButton) {
+                resetButton.addEventListener('click', function() {
+    const doctorType = this.getAttribute('data-doctor-type');
+    const targetCard = doctorType === 'principal' ? 
+        document.querySelector('.doctor-card[data-doctor-type="principal"]') : 
+        this.closest('.doctor-card');
+    
+    if (targetCard && confirm('¿Estás seguro de que quieres limpiar todos los horarios de este doctor?')) {
+        targetCard.querySelectorAll('.day-schedule').forEach(schedule => {
+            // Limpiar todos los campos, NO establecer valores por defecto
+            schedule.querySelector('.time-start').value = '';
+            schedule.querySelector('.time-end').value = '';
+            schedule.querySelector('.day-off').checked = false;
+            
+            // Habilitar inputs
+            const timeInputs = schedule.querySelectorAll('input[type="time"]');
+            timeInputs.forEach(input => {
+                input.disabled = false;
+            });
+        });
+        
+        alert('Horarios limpiados correctamente');
+    }
+});
+            }
+        });
+    }
+    
+    // Actualizar vista previa en tiempo real
+    function updatePreview() {
+        // Información general
+        const clinicName = document.getElementById('clinic-name');
+        const clinicSlogan = document.getElementById('clinic-slogan');
+        const previewClinicName = document.getElementById('preview-clinic-name');
+        const previewClinicSlogan = document.getElementById('preview-clinic-slogan');
+        
+        if (clinicName && previewClinicName) previewClinicName.textContent = clinicName.value;
+        if (clinicSlogan && previewClinicSlogan) previewClinicSlogan.textContent = clinicSlogan.value;
+        
+        // Contacto
+        const clinicAddress = document.getElementById('clinic-address');
+        const clinicPhone = document.getElementById('clinic-phone');
+        const previewClinicAddress = document.getElementById('preview-clinic-address');
+        const previewClinicPhone = document.getElementById('preview-clinic-phone');
+        
+        if (clinicAddress && previewClinicAddress) previewClinicAddress.textContent = clinicAddress.value;
+        if (clinicPhone && previewClinicPhone) previewClinicPhone.textContent = clinicPhone.value;
+        
+        // Horarios
+        const weekdayHours = document.getElementById('weekday-hours');
+        const weekendHours = document.getElementById('weekend-hours');
+        const previewWeekdayHours = document.getElementById('preview-weekday-hours');
+        const previewWeekendHours = document.getElementById('preview-weekend-hours');
+        
+        if (weekdayHours && previewWeekdayHours) previewWeekdayHours.textContent = weekdayHours.value;
+        if (weekendHours && previewWeekendHours) previewWeekendHours.textContent = weekendHours.value;
+        
+        // Doctor principal
+        const principalCard = document.querySelector('.doctor-card[data-doctor-type="principal"]');
+        if (principalCard) {
+            const name = principalCard.querySelector('.doctor-name').value;
+            const specialty = principalCard.querySelector('.doctor-specialty').value;
+            const previewDoctor1 = document.getElementById('preview-doctor-1');
+            if (previewDoctor1) {
+                previewDoctor1.textContent = `${name} - ${specialty}`;
+            }
+        }
+        
+        // Doctores adicionales
+        const additionalDoctors = document.querySelectorAll('.doctor-card:not([data-doctor-type="principal"])');
+        additionalDoctors.forEach((card, index) => {
+            const name = card.querySelector('.doctor-name').value;
+            const specialty = card.querySelector('.doctor-specialty').value;
+            const previewId = `preview-doctor-${index + 2}`;
+            let previewElement = document.getElementById(previewId);
+            
+            if (!previewElement) {
+                const doctorsPreview = document.querySelector('.preview-card:has(#preview-doctor-1)');
+                if (doctorsPreview) {
+                    const newElement = document.createElement('p');
+                    newElement.className = 'text-gray-600';
+                    newElement.id = previewId;
+                    doctorsPreview.appendChild(newElement);
+                    previewElement = newElement;
+                }
+            }
+            
+            if (previewElement) {
+                previewElement.textContent = `${name} - ${specialty}`;
+            }
+        });
+        
+        // Tratamientos
+        const treatmentCards = document.querySelectorAll('.treatment-card');
+        treatmentCards.forEach((card, index) => {
+            const nameInput = card.querySelector('input[type="text"]');
+            const priceInput = card.querySelectorAll('input[type="text"]')[1];
+            
+            if (nameInput && priceInput) {
+                const name = nameInput.value;
+                const price = priceInput.value;
+                const previewId = `preview-treatment-${index + 1}`;
+                let previewElement = document.getElementById(previewId);
+                
+                if (!previewElement) {
+                    const treatmentsPreview = document.querySelector('.preview-card:has(#preview-treatment-1)');
+                    if (treatmentsPreview) {
+                        const newElement = document.createElement('p');
+                        newElement.className = 'text-gray-600';
+                        newElement.id = previewId;
+                        treatmentsPreview.appendChild(newElement);
+                        previewElement = newElement;
+                    }
+                }
+                
+                if (previewElement && name && price) {
+                    previewElement.textContent = `${name} - ${price}`;
+                }
+            }
+        });
+        
+        // Promociones
+        const promotionCards = document.querySelectorAll('.promotion-card');
+        promotionCards.forEach((card, index) => {
+            const titleInput = card.querySelector('input[type="text"]');
+            const promoPriceInput = card.querySelectorAll('input[type="text"]')[2];
+            
+            if (titleInput && promoPriceInput) {
+                const title = titleInput.value;
+                const promoPrice = promoPriceInput.value;
+                const previewId = `preview-promotion-${index + 1}`;
+                let previewElement = document.getElementById(previewId);
+                
+                if (!previewElement) {
+                    const promotionsPreview = document.querySelector('.preview-card:has(#preview-promotion-1)');
+                    if (promotionsPreview) {
+                        const newElement = document.createElement('p');
+                        newElement.className = 'text-gray-600';
+                        newElement.id = previewId;
+                        promotionsPreview.appendChild(newElement);
+                        previewElement = newElement;
+                    }
+                }
+                
+                if (previewElement && title && promoPrice) {
+                    previewElement.textContent = `${title} - ${promoPrice}`;
+                }
+            }
+        });
+    }
+    
+    // Inicializar vista previa
+    updatePreview();
+    
+    // Event listeners para actualizar vista previa en tiempo real
+    document.querySelectorAll('input, textarea').forEach(element => {
+        element.addEventListener('input', updatePreview);
+    });
+    
+    // Agregar nuevo doctor (adicional)
+    document.getElementById('add-doctor').addEventListener('click', function() {
+        doctorCount++;
+        const container = document.getElementById('doctors-container');
+        
+        const newDoctor = document.createElement('div');
+        newDoctor.className = 'doctor-card border border-gray-200 rounded-lg p-4';
+        newDoctor.setAttribute('data-doctor-index', doctorCount - 1);
+        newDoctor.innerHTML = `
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">Doctor Adicional ${doctorCount - 1}</h3>
+                <div class="flex space-x-2">
+                    <button class="doctor-move-up text-blue-500 hover:text-blue-700">
+                        <i class="fas fa-arrow-up"></i>
+                    </button>
+                    <button class="doctor-move-down text-blue-500 hover:text-blue-700">
+                        <i class="fas fa-arrow-down"></i>
+                    </button>
+                    <button class="doctor-remove text-red-500 hover:text-red-700">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
+                    <input type="text" class="doctor-name w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="Ej: Dra. Ana López">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Especialidad</label>
+                    <input type="text" class="doctor-specialty w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="Ej: Ortodoncista">
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
+                    <textarea class="doctor-description w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" rows="2" placeholder="Descripción del doctor..."></textarea>
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Especialidades (separadas por coma)</label>
+                    <input type="text" class="doctor-specialties w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="Ortodoncia, Blanqueamiento">
+                </div>
+            </div>
+            
+            <!-- Horarios del Doctor Adicional -->
+            <div class="mt-6 pt-4 border-t border-gray-200">
+                <h4 class="text-lg font-semibold text-gray-800 mb-3">
+                    <i class="fas fa-calendar-alt text-blue-500 mr-2"></i>
+                    Horario del Doctor
+                </h4>
+                
+                <div class="mb-4">
+                    <div class="flex flex-wrap gap-2 mb-4">
+                        <button class="schedule-day px-3 py-1 rounded-lg border border-gray-300 bg-gray-100 hover:bg-gray-200" data-day="lunes">Lunes</button>
+                        <button class="schedule-day px-3 py-1 rounded-lg border border-gray-300 bg-gray-100 hover:bg-gray-200" data-day="martes">Martes</button>
+                        <button class="schedule-day px-3 py-1 rounded-lg border border-gray-300 bg-gray-100 hover:bg-gray-200" data-day="miércoles">Miércoles</button>
+                        <button class="schedule-day px-3 py-1 rounded-lg border border-gray-300 bg-gray-100 hover:bg-gray-200" data-day="jueves">Jueves</button>
+                        <button class="schedule-day px-3 py-1 rounded-lg border border-gray-300 bg-gray-100 hover:bg-gray-200" data-day="viernes">Viernes</button>
+                        <button class="schedule-day px-3 py-1 rounded-lg border border-gray-300 bg-gray-100 hover:bg-gray-200" data-day="sábado">Sábado</button>
+                        <button class="schedule-day px-3 py-1 rounded-lg border border-gray-300 bg-gray-100 hover:bg-gray-200" data-day="domingo">Domingo</button>
+                    </div>
+                    
+                    <div class="schedule-times grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Los horarios se generarán dinámicamente -->
+                    </div>
+                </div>
+                
+                <div class="flex justify-between items-center">
+                    <button class="copy-schedule bg-blue-100 text-blue-700 px-3 py-1 rounded-lg text-sm hover:bg-blue-200">
+                        <i class="fas fa-copy mr-1"></i>Copiar horario a otros días
+                    </button>
+                    <button class="reset-schedule bg-gray-100 text-gray-700 px-3 py-1 rounded-lg text-sm hover:bg-gray-200">
+                        <i class="fas fa-undo mr-1"></i>Restablecer
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        container.appendChild(newDoctor);
+        
+        // Generar horarios para el nuevo doctor
+        generateScheduleForNewDoctor(newDoctor);
+        
+        // Inicializar horarios
+       // initializeDoctorSchedules();
+        
+        // Agregar event listeners a los nuevos botones
+        addDoctorEventListeners(newDoctor);
+        
+        // Actualizar vista previa
+        updatePreview();
+    });
+    
+    // Función para generar horarios para un nuevo doctor
+    function generateScheduleForNewDoctor(doctorCard) {
+    const scheduleTimesDiv = doctorCard.querySelector('.schedule-times');
+    const days = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+    
+    let scheduleHTML = '';
+    days.forEach((day, index) => {
+        // ⭐ CRÍTICO: NO asignar valores por defecto para sábado
+        // Dejar todos los campos vacíos por defecto
+        scheduleHTML += `
+            <div class="day-schedule" data-day="${day}" style="display: ${index === 0 ? 'block' : 'none'};">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-medium">${capitalizeFirstLetter(day)}</span>
+                    <div class="flex items-center">
+                        <input type="checkbox" class="day-off mr-2" id="${day}-off-${doctorCount}">
+                        <label for="${day}-off-${doctorCount}" class="text-sm">Día libre</label>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <input type="time" class="time-start border border-gray-300 rounded px-2 py-1">
+                    <span>a</span>
+                    <input type="time" class="time-end border border-gray-300 rounded px-2 py-1">
+                </div>
+            </div>
+        `;
+    });
+    
+    scheduleTimesDiv.innerHTML = scheduleHTML;
+}
+    
+    function capitalizeFirstLetter(string) {
+        return string.charAt(0).toUpperCase() + string.slice(1);
+    }
+    
+    // Funciones para agregar event listeners a elementos dinámicos
+    function addDoctorEventListeners(doctorCard) {
+        // Botón eliminar
+        const removeBtn = doctorCard.querySelector('.doctor-remove');
+        if (removeBtn) {
+            removeBtn.addEventListener('click', function() {
+                // Verificar que no sea el doctor principal
+                if (!doctorCard.hasAttribute('data-doctor-type') || doctorCard.getAttribute('data-doctor-type') !== 'principal') {
+                    if (document.querySelectorAll('.doctor-card:not([data-doctor-type="principal"])').length > 1) {
+                        doctorCard.remove();
+                        updatePreview();
+                    } else {
+                        alert('Debe haber al menos un doctor adicional en la lista.');
+                    }
+                }
+            });
+        }
+        
+        // Botón mover arriba
+        const moveUpBtn = doctorCard.querySelector('.doctor-move-up');
+        if (moveUpBtn) {
+            moveUpBtn.addEventListener('click', function() {
+                // Verificar que no sea el doctor principal
+                if (!doctorCard.hasAttribute('data-doctor-type') || doctorCard.getAttribute('data-doctor-type') !== 'principal') {
+                    const prev = doctorCard.previousElementSibling;
+                    if (prev && (!prev.hasAttribute('data-doctor-type') || prev.getAttribute('data-doctor-type') !== 'principal')) {
+                        doctorCard.parentNode.insertBefore(doctorCard, prev);
+                        updatePreview();
+                    }
+                }
+            });
+        }
+        
+        // Botón mover abajo
+        const moveDownBtn = doctorCard.querySelector('.doctor-move-down');
+        if (moveDownBtn) {
+            moveDownBtn.addEventListener('click', function() {
+                // Verificar que no sea el doctor principal
+                if (!doctorCard.hasAttribute('data-doctor-type') || doctorCard.getAttribute('data-doctor-type') !== 'principal') {
+                    const next = doctorCard.nextElementSibling;
+                    if (next) {
+                        doctorCard.parentNode.insertBefore(next, doctorCard);
+                        updatePreview();
+                    }
+                }
+            });
+        }
+        
+        // Actualizar vista previa al modificar campos
+        doctorCard.querySelectorAll('input, textarea').forEach(element => {
+            element.addEventListener('input', updatePreview);
+        });
+    }
+    
+    // Inicializar event listeners para doctores existentes
+    document.querySelectorAll('.doctor-card').forEach(addDoctorEventListeners);
+    
+    // Funciones para tratamientos y promociones (mantén las originales)
+    // ... (copia las funciones addTreatmentEventListeners, addPromotionEventListeners que ya tienes)
+    
+    // Función para agregar event listeners a tratamientos
+    function addTreatmentEventListeners(treatmentCard) {
+        // Botón eliminar
+        const removeBtn = treatmentCard.querySelector('.treatment-remove');
+        if (removeBtn) {
+            removeBtn.addEventListener('click', function() {
+                if (document.querySelectorAll('.treatment-card').length > 1) {
+                    treatmentCard.remove();
+                    updatePreview();
+                    renumberTreatments();
+                } else {
+                    alert('Debe haber al menos un tratamiento en la lista.');
+                }
+            });
+        }
+        
+        // Botón mover arriba
+        const moveUpBtn = treatmentCard.querySelector('.treatment-move-up');
+        if (moveUpBtn) {
+            moveUpBtn.addEventListener('click', function() {
+                const prev = treatmentCard.previousElementSibling;
+                if (prev && prev.classList.contains('treatment-card')) {
+                    treatmentCard.parentNode.insertBefore(treatmentCard, prev);
+                    updatePreview();
+                    renumberTreatments();
+                }
+            });
+        }
+        
+        // Botón mover abajo
+        const moveDownBtn = treatmentCard.querySelector('.treatment-move-down');
+        if (moveDownBtn) {
+            moveDownBtn.addEventListener('click', function() {
+                const next = treatmentCard.nextElementSibling;
+                if (next && next.classList.contains('treatment-card')) {
+                    treatmentCard.parentNode.insertBefore(next, treatmentCard);
+                    updatePreview();
+                    renumberTreatments();
+                }
+            });
+        }
+        
+        // Actualizar vista previa al modificar campos
+        treatmentCard.querySelectorAll('input, textarea').forEach(element => {
+            element.addEventListener('input', updatePreview);
+        });
+    }
+
+    // Función para renumerar tratamientos
+    function renumberTreatments() {
+        const treatmentCards = document.querySelectorAll('.treatment-card');
+        treatmentCards.forEach((card, index) => {
+            const title = card.querySelector('h3');
+            if (title) {
+                title.textContent = `Tratamiento ${index + 1}`;
+            }
+        });
+    }
+
+    // Agregar nuevo tratamiento
+    document.getElementById('add-treatment').addEventListener('click', function() {
+        treatmentCount++;
+        const container = document.getElementById('treatments-container');
+        
+        const newTreatment = document.createElement('div');
+        newTreatment.className = 'treatment-card border border-gray-200 rounded-lg p-4';
+        newTreatment.innerHTML = `
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">Tratamiento ${treatmentCount}</h3>
+                <div class="flex space-x-2">
+                    <button class="treatment-move-up text-blue-500 hover:text-blue-700">
+                        <i class="fas fa-arrow-up"></i>
+                    </button>
+                    <button class="treatment-move-down text-blue-500 hover:text-blue-700">
+                        <i class="fas fa-arrow-down"></i>
+                    </button>
+                    <button class="treatment-remove text-red-500 hover:text-red-700">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
+                    <input type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="Ej: Limpieza Dental">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Precio</label>
+                    <input type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="Ej: $500 MXN">
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
+                    <textarea class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" rows="2" placeholder="Descripción del tratamiento..."></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Duración</label>
+                    <input type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="Ej: 30-45 min">
+                </div>
+            </div>
+        `;
+        
+        container.appendChild(newTreatment);
+        
+        // Agregar event listeners al nuevo tratamiento
+        addTreatmentEventListeners(newTreatment);
+        
+        // Actualizar vista previa
+        updatePreview();
+    });
+
+    // Inicializar event listeners para tratamientos existentes
+    document.querySelectorAll('.treatment-card').forEach(addTreatmentEventListeners);
+
+    // Función para agregar event listeners a promociones
+    function addPromotionEventListeners(promotionCard) {
+        // Botón eliminar
+        const removeBtn = promotionCard.querySelector('.promotion-remove');
+        if (removeBtn) {
+            removeBtn.addEventListener('click', function() {
+                if (document.querySelectorAll('.promotion-card').length > 1) {
+                    promotionCard.remove();
+                    updatePreview();
+                    renumberPromotions();
+                } else {
+                    alert('Debe haber al menos una promoción en la lista.');
+                }
+            });
+        }
+        
+        // Botón mover arriba
+        const moveUpBtn = promotionCard.querySelector('.promotion-move-up');
+        if (moveUpBtn) {
+            moveUpBtn.addEventListener('click', function() {
+                const prev = promotionCard.previousElementSibling;
+                if (prev && prev.classList.contains('promotion-card')) {
+                    promotionCard.parentNode.insertBefore(promotionCard, prev);
+                    updatePreview();
+                    renumberPromotions();
+                }
+            });
+        }
+        
+        // Botón mover abajo
+        const moveDownBtn = promotionCard.querySelector('.promotion-move-down');
+        if (moveDownBtn) {
+            moveDownBtn.addEventListener('click', function() {
+                const next = promotionCard.nextElementSibling;
+                if (next && next.classList.contains('promotion-card')) {
+                    promotionCard.parentNode.insertBefore(next, promotionCard);
+                    updatePreview();
+                    renumberPromotions();
+                }
+            });
+        }
+        
+        // Actualizar vista previa al modificar campos
+        promotionCard.querySelectorAll('input, textarea').forEach(element => {
+            element.addEventListener('input', updatePreview);
+        });
+    }
+
+    // Función para renumerar promociones
+    function renumberPromotions() {
+        const promotionCards = document.querySelectorAll('.promotion-card');
+        promotionCards.forEach((card, index) => {
+            const title = card.querySelector('h3');
+            if (title) {
+                title.textContent = `Promoción ${index + 1}`;
+            }
+        });
+    }
+
+    // Agregar nueva promoción
+    document.getElementById('add-promotion').addEventListener('click', function() {
+        promotionCount++;
+        const container = document.getElementById('promotions-container');
+        
+        const newPromotion = document.createElement('div');
+        newPromotion.className = 'promotion-card border border-gray-200 rounded-lg p-4';
+        newPromotion.innerHTML = `
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">Promoción ${promotionCount}</h3>
+                <div class="flex space-x-2">
+                    <button class="promotion-move-up text-blue-500 hover:text-blue-700">
+                        <i class="fas fa-arrow-up"></i>
+                    </button>
+                    <button class="promotion-move-down text-blue-500 hover:text-blue-700">
+                        <i class="fas fa-arrow-down"></i>
+                    </button>
+                    <button class="promotion-remove text-red-500 hover:text-red-700">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Título</label>
+                    <input type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="Ej: Paquete de Blanqueamiento">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Precio Regular</label>
+                    <input type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="Ej: $1,500 MXN">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Precio Promocional</label>
+                    <input type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="Ej: $1,200 MXN">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Válido hasta</label>
+                    <input type="date" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
+                    <textarea class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" rows="2" placeholder="Descripción de la promoción..."></textarea>
+                </div>
+            </div>
+        `;
+        
+        container.appendChild(newPromotion);
+        
+        // Agregar event listeners a la nueva promoción
+        addPromotionEventListeners(newPromotion);
+        
+        // Actualizar vista previa
+        updatePreview();
+    });
+
+    // Inicializar event listeners para promociones existentes
+    document.querySelectorAll('.promotion-card').forEach(addPromotionEventListeners);
+
+    // Modifica la función de guardar para incluir el doctor principal
+    // ⭐⭐ FUNCIÓN DE GUARDAR TOTALMENTE CORREGIDA
+// ⭐⭐ FUNCIÓN DE GUARDAR SIMPLIFICADA Y CORREGIDA
+// ⭐⭐ FUNCIÓN DE GUARDAR MODIFICADA PARA REDIRIGIR
+document.getElementById('saveBtn').addEventListener('click', async function() {
+    console.log('🔄 Iniciando proceso de guardado...');
+    
+    // Deshabilitar botón
+    const saveBtn = this;
+    const originalText = saveBtn.innerHTML;
+    saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Guardando...';
+    saveBtn.disabled = true;
+    
+    try {
+        // ========== 1. PREPARAR DATOS GENERALES ==========
+        const generalData = {
+            clinic_name: document.getElementById('clinic-name').value.trim(),
+            clinic_slogan: document.getElementById('clinic-slogan').value.trim(),
+            clinic_description: document.getElementById('clinic-description').value.trim(),
+            clinic_address: document.getElementById('clinic-address').value.trim(),
+            clinic_city: document.getElementById('clinic-city').value.trim(),
+            clinic_phone: document.getElementById('clinic-phone').value.trim(),
+            clinic_email: document.getElementById('clinic-email').value.trim(),
+            clinic_whatsapp: document.getElementById('clinic-whatsapp').value.trim(),
+            clinic_facebook: document.getElementById('clinic-facebook').value.trim(),
+            clinic_instagram: document.getElementById('clinic-instagram').value.trim(),
+            enabled: document.getElementById('general-enabled').checked
+        };
+        
+        console.log('📋 Datos generales:', generalData);
+        
+        // ========== 2. PREPARAR HORARIOS CONSULTORIO ==========
+        const horariosData = {};
+        const dias = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
+
+        dias.forEach(dia => {
+            const isActive = document.getElementById(`${dia}-active`).checked;
+            const startTime = document.getElementById(`${dia}-start`).value;
+            const endTime = document.getElementById(`${dia}-fin`).value;
+            
+            horariosData[dia] = {
+                activo: isActive,
+                inicio: isActive ? startTime : '',
+                fin: isActive ? endTime : ''
+            };
+        });
+
+        horariosData['notas'] = document.getElementById('horarios-notas') ? 
+            document.getElementById('horarios-notas').value.trim() : '';
+        horariosData['enabled'] = document.getElementById('hours-enabled').checked;
+        
+        console.log('🕐 Horarios configurados:', horariosData);
+        
+        // ========== 3. PREPARAR DOCTOR PRINCIPAL ==========
+        const principalCard = document.querySelector('.doctor-card[data-doctor-type="principal"]');
+        const doctoresData = [];
+        
+        if (principalCard) {
+            const disponibilidad = {};
+            
+            // Recolectar disponibilidad de cada día
+            ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'].forEach(day => {
+                const daySchedule = principalCard.querySelector(`.day-schedule[data-day="${day}"]`);
+                if (daySchedule) {
+                    const isDayOff = daySchedule.querySelector('.day-off').checked;
+                    const startTime = daySchedule.querySelector('.time-start').value;
+                    const endTime = daySchedule.querySelector('.time-end').value;
+                    
+                    if (isDayOff || !startTime || !endTime) {
+                        disponibilidad[day] = {
+                            isDayOff: true,
+                            start: '',
+                            end: ''
+                        };
+                    } else {
+                        disponibilidad[day] = {
+                            isDayOff: false,
+                            start: startTime,
+                            end: endTime
+                        };
+                    }
+                }
+            });
+            
+            const doctorPrincipal = {
+                id: 'doctor_principal',
+                nombre: principalCard.querySelector('.doctor-name').value.trim(),
+                telefono: principalCard.querySelector('.doctor-phone').value.trim(),
+                email: principalCard.querySelector('.doctor-email').value.trim(),
+                especialidad: principalCard.querySelector('.doctor-specialty').value.trim(),
+                descripcion: principalCard.querySelector('.doctor-description').value.trim(),
+                especialidades: principalCard.querySelector('.doctor-specialties').value.trim(),
+                es_principal: true,
+                disponibilidad: disponibilidad,
+                orden: 0,
+                activo: true
+            };
+            
+            doctoresData.push(doctorPrincipal);
+            console.log('👨‍⚕️ Doctor principal:', doctorPrincipal);
+        }
+        
+        // ========== 4. PREPARAR TRATAMIENTOS ==========
+        const tratamientosData = [];
+        document.querySelectorAll('.treatment-card').forEach((card, index) => {
+            const inputs = card.querySelectorAll('input[type="text"]');
+            const textarea = card.querySelector('textarea');
+            
+            if (inputs.length >= 2 && inputs[0].value.trim()) {
+                tratamientosData.push({
+                    id: `tratamiento_${index}`,
+                    nombre: inputs[0].value.trim(),
+                    precio: inputs[1].value.trim(),
+                    descripcion: textarea ? textarea.value.trim() : '',
+                    duracion: inputs.length >= 3 ? inputs[2].value.trim() : '',
+                    orden: index,
+                    activo: true
+                });
+            }
+        });
+        
+        console.log('🦷 Tratamientos:', tratamientosData.length);
+        
+        // ========== 5. PREPARAR PROMOCIONES ==========
+        const promocionesData = [];
+        document.querySelectorAll('.promotion-card').forEach((card, index) => {
+            const titleInput = card.querySelector('input[type="text"]');
+            const regularPriceInput = card.querySelectorAll('input[type="text"]')[1];
+            const promoPriceInput = card.querySelectorAll('input[type="text"]')[2];
+            const dateInput = card.querySelector('input[type="date"]');
+            const textarea = card.querySelector('textarea');
+            
+            if (titleInput && titleInput.value.trim()) {
+                promocionesData.push({
+                    id: `promocion_${index}`,
+                    titulo: titleInput.value.trim(),
+                    precio_regular: regularPriceInput ? regularPriceInput.value.trim() : '',
+                    precio_promocional: promoPriceInput ? promoPriceInput.value.trim() : '',
+                    valido_hasta: dateInput ? dateInput.value : '',
+                    descripcion: textarea ? textarea.value.trim() : '',
+                    orden: index,
+                    activo: true
+                });
+            }
+        });
+        
+        console.log('🏷️ Promociones:', promocionesData.length);
+        
+        // ========== 6. PREPARAR DATOS FINALES ==========
+        const configData = {
+            general: generalData,
+            horarios_consultorio: horariosData,
+            doctores: doctoresData,
+            tratamientos: tratamientosData,
+            promociones: promocionesData,
+            is_first_config: document.body.classList.contains('first-config') || false
+        };
+        
+        console.log('📦 Datos completos a enviar:', configData);
+        
+        // ========== 7. ENVIAR AL SERVIDOR ==========
+        const response = await fetch('/doctor/consultorio/config', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify(configData)
+        });
+        
+        const result = await response.json();
+        console.log('📨 Respuesta del servidor:', result);
+        
+        if (result.success) {
+            // Mostrar mensaje de éxito
+            saveBtn.innerHTML = '<i class="fas fa-check mr-2"></i>Guardado';
+            saveBtn.classList.remove('bg-green-500');
+            saveBtn.classList.add('bg-green-600');
+            
+            // ⭐⭐ CORRECCIÓN CRÍTICA: Redirigir SIEMPRE después de guardar exitosamente
+            setTimeout(() => {
+                // Verificar si el servidor proporciona una URL de redirección
+                if (result.redirect) {
+                    window.location.href = result.redirect;
+                } else {
+                    // Si no, redirigir al dashboard por defecto
+                    window.location.href = '/doctor/dashboard';
+                }
+            }, 1500);
+            
+        } else {
+            throw new Error(result.message || 'Error desconocido');
+        }
+        
+    } catch (error) {
+        console.error('❌ Error al guardar:', error);
+        alert('Error al guardar: ' + error.message);
+        saveBtn.innerHTML = originalText;
+        saveBtn.disabled = false;
+    }
+});
+    
+    // Vista previa completa
+    document.getElementById('previewBtn').addEventListener('click', function() {
+        alert('En una implementación completa, esto abriría una ventana con la vista previa de la página principal');
+        // Aquí iría la lógica para abrir la vista previa completa
+    });
+});
+
+    
+    </script>
+</body>
+</html>

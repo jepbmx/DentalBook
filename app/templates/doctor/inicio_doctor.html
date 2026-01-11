@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel del Doctor - DentalBook</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0ea5e9',
+                        secondary: '#64748b',
+                        success: '#10b981',
+                        warning: '#f59e0b',
+                        danger: '#ef4444'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        .carousel-container {
+            scroll-behavior: smooth;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .carousel-container::-webkit-scrollbar {
+            display: none;
+        }
+        .carousel-item {
+            flex: 0 0 100%;
+            scroll-snap-align: start;
+        }
+        .carousel-indicator {
+            transition: all 0.3s ease;
+        }
+        .carousel-indicator.active {
+            background-color: #2563eb;
+            transform: scale(1.2);
+        }
+        .calendar-appointment {
+            position: absolute;
+            left: 2px;
+            right: 2px;
+            border-radius: 4px;
+            padding: 2px;
+            font-size: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            z-index: 10;
+        }
+        .appointment-confirmed {
+            background-color: #3b82f6;
+            color: white;
+        }
+        .appointment-pending {
+            background-color: #f59e0b;
+            color: white;
+        }
+        .appointment-canceled {
+            background-color: #ef4444;
+            color: white;
+            opacity: 0.7;
+        }
+        .appointment-completed {
+            background-color: #10b981;
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-[#0220a7] shadow-sm">
+        <div class="container mx-auto px-4 py-7 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fas fa-tooth text-white text-2xl"></i>
+                <h1 class="text-xl font-bold text-white">Panel del Doctor</h1>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span class="text-white">Hola, Dr. <span id="doctor-name">{{ doctor_info.first_name }} {{ doctor_info.last_name }}</span></span>
+                <a href="{{ url_for('main.logout') }}" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition">
+                    <i class="fas fa-sign-out-alt mr-2"></i>Cerrar Sesión
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- Mensajes Flash -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    {% if category == 'danger' or category == 'error' %}
+                    <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-6">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <i class="fas fa-exclamation-circle text-red-500"></i>
+                            </div>
+                            <div class="ml-3">
+                                <h3 class="text-sm font-medium text-red-800">Error</h3>
+                                <div class="mt-2 text-sm text-red-700">{{ message }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% elif category == 'success' %}
+                    <div class="bg-green-50 border-l-4 border-green-500 p-4 mb-6">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <i class="fas fa-check-circle text-green-500"></i>
+                            </div>
+                            <div class="ml-3">
+                                <h3 class="text-sm font-medium text-green-800">Éxito</h3>
+                                <div class="mt-2 text-sm text-green-700">{{ message }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Sección de errores dinámica -->
+        <div id="error-section" class="hidden bg-red-50 border-l-4 border-red-500 p-4 mb-6">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-exclamation-circle text-red-500"></i>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium text-red-800" id="error-title">
+                        Se encontraron errores
+                    </h3>
+                    <div class="mt-2 text-sm text-red-700" id="error-list">
+                        <!-- Los errores se mostrarán aquí dinámicamente -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sección de éxito dinámica -->
+        <div id="success-section" class="hidden bg-green-50 border-l-4 border-green-500 p-4 mb-6">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-check-circle text-green-500"></i>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium text-green-800" id="success-title">Operación exitosa</h3>
+                    <div class="mt-2 text-sm text-green-700" id="success-message"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto">
+            <!-- Tarjetas de estadísticas -->
+            <div class="mb-12">
+                <!-- Carrusel para móvil -->
+                <div class="block md:hidden">
+                    <div class="relative">
+                        <div id="stats-carousel" class="carousel-container flex overflow-x-auto snap-x snap-mandatory space-x-6 pb-4">
+                            <!-- Tarjeta 1 - Citas Hoy (Móvil) -->
+                            <div class="carousel-item bg-white rounded-xl shadow-md p-7">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <p class="text-gray-500">Citas Hoy</p>
+                                        <h3 class="text-3xl font-bold text-gray-800 mt-2">{{ estadisticas.citas_hoy }}</h3>
+                                    </div>
+                                    <div class="bg-blue-100 p-3 rounded-full">
+                                        <i class="fas fa-calendar-day text-blue-600 text-xl"></i>
+                                    </div>
+                                </div>
+                                <p class="text-gray-500 text-sm mt-4">
+                                    <span class="text-blue-600 font-medium">Para hoy</span>
+                                </p>
+                            </div>
+
+                            <!-- Tarjeta 2 - Citas Programadas (Móvil) -->
+                            <div class="carousel-item bg-white rounded-xl shadow-md p-7">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <p class="text-gray-500">Citas Programadas</p>
+                                        <h3 class="text-3xl font-bold text-gray-800 mt-2">{{ estadisticas.citas_programadas_total }}</h3>
+                                    </div>
+                                    <div class="bg-purple-100 p-3 rounded-full">
+                                        <i class="fas fa-calendar-check text-purple-600 text-xl"></i>
+                                    </div>
+                                </div>
+                                <p class="text-gray-500 text-sm mt-4">
+                                    <span class="text-purple-600 font-medium">Total activas</span>
+                                </p>
+                            </div>
+
+                            <!-- Tarjeta 3 - Ingresos por Citas Atendidas (Móvil) -->
+                            <div class="carousel-item bg-white rounded-xl shadow-md p-7 cursor-pointer hover:shadow-lg transition-shadow" id="ingresos-mobile-card">
+                                <div class="flex justify-between items-start">
+                                    <div class="w-full">
+                                        <p class="text-gray-500">Ingresos por Citas Atendidas</p>
+                                        <div class="flex items-baseline mt-2">
+                                            <h3 class="text-3xl font-bold text-gray-800">${{ "%.0f"|format(estadisticas.ingresos_semana) }}</h3>
+                                        </div>
+                                    </div>
+                                    <div class="bg-green-100 p-3 rounded-full flex-shrink-0">
+                                        <i class="fas fa-dollar-sign text-green-600 text-xl"></i>
+                                    </div>
+                                </div>
+                                <p class="text-gray-500 text-sm mt-4">
+                                    <span class="text-green-600 font-medium">Ingresos esta semana</span>
+                                </p>
+                            </div>
+
+                            <!-- Tarjeta 4 - Citas Canceladas (Móvil) -->
+                            <div class="carousel-item bg-white rounded-xl shadow-md p-7">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <p class="text-gray-500">Citas Canceladas</p>
+                                        <h3 class="text-3xl font-bold text-gray-800 mt-2">{{ citas_canceladas }}</h3>
+                                    </div>
+                                    <div class="bg-red-100 p-3 rounded-full">
+                                        <i class="fas fa-times-circle text-red-600 text-xl"></i>
+                                    </div>
+                                </div>
+                                <p class="text-gray-500 text-sm mt-4">
+                                    <span class="text-red-600 font-medium">Total canceladas</span>
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Indicadores del carrusel -->
+                        <div class="flex justify-center space-x-2 mt-6">
+                            <button class="carousel-indicator w-2 h-2 bg-gray-300 rounded-full active" data-slide="0"></button>
+                            <button class="carousel-indicator w-2 h-2 bg-gray-300 rounded-full" data-slide="1"></button>
+                            <button class="carousel-indicator w-2 h-2 bg-gray-300 rounded-full" data-slide="2"></button>
+                            <button class="carousel-indicator w-2 h-2 bg-gray-300 rounded-full" data-slide="3"></button>
+                        </div>
+                        <!-- Botones de navegación -->
+                        <button id="carousel-prev" class="absolute left-0 top-1/2 transform -translate-y-1/2 bg-white shadow-lg rounded-full p-2 -ml-4">
+                            <i class="fas fa-chevron-left text-gray-600"></i>
+                        </button>
+                        <button id="carousel-next" class="absolute right-0 top-1/2 transform -translate-y-1/2 bg-white shadow-lg rounded-full p-2 -mr-4">
+                            <i class="fas fa-chevron-right text-gray-600"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Grid normal para desktop -->
+                <div class="hidden md:grid grid-cols-1 md:grid-cols-4 gap-8">
+                    <!-- Tarjeta 1 - Citas Hoy (Desktop) -->
+                    <div class="bg-white rounded-xl shadow-md p-7">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-gray-500">Citas Hoy</p>
+                                <h3 class="text-3xl font-bold text-gray-800 mt-2">{{ estadisticas.citas_hoy }}</h3>
+                            </div>
+                            <div class="bg-blue-100 p-3 rounded-full">
+                                <i class="fas fa-calendar-day text-blue-600 text-xl"></i>
+                            </div>
+                        </div>
+                        <p class="text-gray-500 text-sm mt-4">
+                            <span class="text-blue-600 font-medium">Para hoy</span>
+                        </p>
+                    </div>
+
+                    <!-- Tarjeta 2 - Citas Programadas (Desktop) -->
+                    <div class="bg-white rounded-xl shadow-md p-7">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-gray-500">Citas Programadas</p>
+                                <h3 class="text-3xl font-bold text-gray-800 mt-2">{{ estadisticas.citas_programadas_total }}</h3>
+                            </div>
+                            <div class="bg-purple-100 p-3 rounded-full">
+                                <i class="fas fa-calendar-check text-purple-600 text-xl"></i>
+                            </div>
+                        </div>
+                        <p class="text-gray-500 text-sm mt-4">
+                            <span class="text-purple-600 font-medium">Total activas</span>
+                        </p>
+                    </div>
+
+                    <!-- Tarjeta 3 - Ingresos por Citas Atendidas (Desktop) -->
+                    <div class="bg-white rounded-xl shadow-md p-7 cursor-pointer hover:shadow-lg transition-shadow" id="ingresos-desktop-card">
+                        <div class="flex justify-between items-start">
+                            <div class="w-full">
+                                <p class="text-gray-500">Ingresos por Citas Atendidas</p>
+                                <div class="flex items-baseline mt-2">
+                                    <h3 class="text-3xl font-bold text-gray-800">${{ "%.0f"|format(estadisticas.ingresos_semana) }}</h3>
+                                </div>
+                            </div>
+                            <div class="bg-green-100 p-3 rounded-full flex-shrink-0">
+                                <i class="fas fa-dollar-sign text-green-600 text-xl"></i>
+                            </div>
+                        </div>
+                        <p class="text-gray-500 text-sm mt-4">
+                            <span class="text-green-600 font-medium">Ingresos esta semana</span>
+                        </p>
+                    </div>
+
+                    <!-- Tarjeta 4 - Citas Canceladas (Desktop) -->
+                    <div class="bg-white rounded-xl shadow-md p-7">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-gray-500">Citas Canceladas</p>
+                                <h3 class="text-3xl font-bold text-gray-800 mt-2">{{ citas_canceladas }}</h3>
+                            </div>
+                            <div class="bg-red-100 p-3 rounded-full">
+                                <i class="fas fa-times-circle text-red-600 text-xl"></i>
+                            </div>
+                        </div>
+                        <p class="text-gray-500 text-sm mt-4">
+                            <span class="text-red-600 font-medium">Total canceladas</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contenido principal -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-6">
+                <!-- Calendario semanal -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-xl shadow-md p-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-xl font-bold text-gray-800">Calendario Semanal</h2>
+                            <div class="flex items-center space-x-4">
+                                <span id="current-week" class="font-medium text-gray-700"></span>
+                                <div class="flex space-x-2">
+                                    <button id="prev-week" class="bg-gray-100 hover:bg-gray-200 p-2 rounded-lg">
+                                        <i class="fas fa-chevron-left"></i>
+                                    </button>
+                                    <button id="today-btn" class="bg-blue-600 text-white px-3 py-2 rounded-lg text-sm">
+                                        Hoy
+                                    </button>
+                                    <button id="next-week" class="bg-gray-100 hover:bg-gray-200 p-2 rounded-lg">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Días de la semana -->
+                        <div class="grid grid-cols-8 gap-1 mb-2">
+                            <div class="p-2 text-center text-gray-500 font-medium">Hora</div>
+                            <div id="week-days" class="grid grid-cols-7 gap-1 col-span-7">
+                                <!-- Los días se generarán con JavaScript -->
+                            </div>
+                        </div>
+
+                        <!-- Horas y citas -->
+                        <div class="overflow-x-auto">
+                            <div class="grid grid-cols-8 gap-1">
+                                <!-- Columna de horas -->
+                                <div class="space-y-1">
+                                    <!-- Las horas se generarán con JavaScript -->
+                                </div>
+                                
+                                <!-- Contenedor de citas -->
+                                <div id="calendar-appointments" class="grid grid-cols-7 gap-1 col-span-7">
+                                    <!-- Las citas se generarán con JavaScript -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel lateral derecho -->
+                <div class="space-y-6">
+                    <!-- Citas del día -->
+                    <div class="bg-white rounded-xl shadow-md p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold text-gray-800" id="selected-day-title">Citas del Día</h2>
+                            <span id="selected-date" class="text-gray-600 text-sm">{{ fecha_hoy }}</span>
+                        </div>
+                        <div id="today-appointments" class="space-y-4 max-h-96 overflow-y-auto">
+                            {% if citas_hoy %}
+                                {% for cita in citas_hoy %}
+                                <div class="appointment-item p-3 rounded-lg border-l-4 
+                                    {% if cita.estado == 'confirmed' or cita.estado == 'confirmada' %}border-blue-600
+                                    {% elif cita.estado == 'pending' or cita.estado == 'pendiente' %}border-yellow-500
+                                    {% elif cita.estado == 'completed' or cita.estado == 'completada' %}border-green-500
+                                    {% elif cita.estado == 'canceled' or cita.estado == 'cancelada' %}border-red-500
+                                    {% else %}border-gray-300{% endif %} 
+                                    bg-gray-50">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <h3 class="font-medium text-gray-800">{{ cita.paciente_nombre if cita.paciente_nombre else cita.paciente }}</h3>
+                                            <p class="text-sm text-gray-600">{{ cita.motivo }}</p>
+                                        </div>
+                                        <span class="text-sm font-medium 
+                                            {% if cita.estado == 'confirmed' or cita.estado == 'confirmada' %}text-blue-600
+                                            {% elif cita.estado == 'pending' or cita.estado == 'pendiente' %}text-yellow-500
+                                            {% elif cita.estado == 'completed' or cita.estado == 'completada' %}text-green-600
+                                            {% elif cita.estado == 'canceled' or cita.estado == 'cancelada' %}text-red-600
+                                            {% else %}text-gray-600{% endif %}">
+                                            {{ cita.hora }}
+                                        </span>
+                                    </div>
+                                    {% if cita.notas %}
+                                    <div class="mt-2 text-sm text-gray-500">
+                                        <i class="far fa-sticky-note mr-1"></i>{{ cita.notas }}
+                                    </div>
+                                    {% endif %}
+                                    <div class="flex justify-between items-center mt-2">
+                                        <span class="text-xs px-2 py-1 rounded-full 
+                                            {% if cita.estado == 'confirmed' or cita.estado == 'confirmada' %}bg-blue-600 bg-opacity-10 text-blue-600
+                                            {% elif cita.estado == 'pending' or cita.estado == 'pendiente' %}bg-yellow-500 bg-opacity-10 text-yellow-500
+                                            {% elif cita.estado == 'completed' or cita.estado == 'completada' %}bg-green-600 bg-opacity-10 text-green-600
+                                            {% elif cita.estado == 'canceled' or cita.estado == 'cancelada' %}bg-red-600 bg-opacity-10 text-red-600
+                                            {% else %}bg-gray-600 bg-opacity-10 text-gray-600{% endif %}">
+                                            {% if cita.estado == 'confirmed' or cita.estado == 'confirmada' %}Confirmada
+                                            {% elif cita.estado == 'pending' or cita.estado == 'pendiente' %}Pendiente
+                                            {% elif cita.estado == 'completed' or cita.estado == 'completada' %}Completada
+                                            {% elif cita.estado == 'canceled' or cita.estado == 'cancelada' %}Cancelada
+                                            {% else %}{{ cita.estado }}{% endif %}
+                                        </span>
+                                        <div class="flex space-x-1">
+                                            {% if cita.estado == 'pending' or cita.estado == 'pendiente' %}
+                                            <button class="text-xs bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700 transition confirm-appointment"
+                                                    data-id="{{ cita.id }}">
+                                                <i class="fas fa-check"></i>
+                                            </button>
+                                            {% endif %}
+                                            <button class="text-xs bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-700 transition edit-appointment"
+                                                    data-id="{{ cita.id }}">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                            <div class="text-center py-8 text-gray-500">
+                                <i class="fas fa-calendar-day text-3xl mb-3"></i>
+                                <p>No hay citas programadas para hoy</p>
+                                <a href="{{ url_for('main.agendar_cita') }}" class="mt-3 inline-block bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 transition-colors">
+                                    <i class="fas fa-plus mr-1"></i>
+                                    Agendar Cita
+                                </a>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Accesos rápidos -->
+                    <div class="bg-white rounded-xl shadow-md p-6">
+                        <h2 class="text-xl font-bold text-gray-800 mb-4">Accesos Rápidos</h2>
+                        <div class="grid grid-cols-1 gap-4">
+                            <button id="edit-profile-btn" class="flex items-center p-3 bg-blue-600 bg-opacity-10 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-colors">
+                                <i class="fas fa-user-edit mr-3"></i>
+                                <span>Editar Perfil</span>
+                            </button>
+                            <a href="{{ url_for('main.configurar_consultorio') }}" class="flex items-center p-3 bg-blue-600 bg-opacity-10 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-colors">
+                                <i class="fas fa-calendar-plus mr-3"></i>
+                                <span>Configurar Consultorio</span>
+                            </a>
+                            <a href="{{ url_for('main.agendar_cita') }}" class="flex items-center p-3 bg-blue-600 bg-opacity-10 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-colors">
+                                <i class="fas fa-calendar-plus mr-3"></i>
+                                <span>Agendar Cita</span>
+                            </a>
+                            <a href="{{ url_for('main.listado_pacientes') }}" class="flex items-center p-3 bg-blue-600 bg-opacity-10 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-colors">
+                                <i class="fas fa-users mr-3"></i>
+                                <span>Listado de Pacientes</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-[#0220a7] border-t mt-12">
+        <div class="container mx-auto px-4 py-8">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center space-x-2 mb-4 md:mb-0">
+                    <i class="fas fa-tooth text-white"></i>
+                    <span class="font-medium text-white">DentalBook</span>
+                </div>
+                <div class="text-white text-sm">
+                    &copy; {{ current_year }} DentalBook. Todos los derechos reservados.
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal para detalles de cita (Primer Modal) -->
+    <div id="appointment-detail-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl shadow-lg p-6 w-full max-w-md mx-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-gray-800" id="detail-modal-title">Detalles de la Cita</h3>
+                <button id="close-detail-modal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="detail-modal-content" class="mb-6"></div>
+            <div class="flex justify-end space-x-3">
+                <button id="detail-modal-close" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition">
+                    Cerrar
+                </button>
+                <button id="cancel-appointment-btn" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition">
+                    Cancelar Cita
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para confirmar cancelación de cita (Segundo Modal) -->
+    <div id="cancel-confirm-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl shadow-lg p-6 w-full max-w-md mx-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-gray-800">Confirmar Cancelación</h3>
+                <button id="close-cancel-modal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="mb-6">
+                <p class="text-gray-700 mb-4">¿Está seguro de querer cancelar esta cita?</p>
+                <div class="mb-4">
+                    <label for="cancel-reason" class="block text-sm font-medium text-gray-700 mb-1">
+                        Motivo de cancelación <span class="text-red-500">*</span>
+                    </label>
+                    <textarea 
+                        id="cancel-reason" 
+                        rows="3" 
+                        class="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        placeholder="Por favor, ingrese el motivo de la cancelación"
+                        required></textarea>
+                    <p class="text-xs text-gray-500 mt-1">El motivo es obligatorio para cancelar la cita.</p>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-3">
+                <button id="cancel-cancel-btn" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition">
+                    Volver
+                </button>
+                <button id="confirm-cancel-btn" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition">
+                    Confirmar Cancelación
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para editar perfil -->
+    <div id="edit-profile-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl shadow-lg p-6 w-full max-w-md mx-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-gray-800">Editar Perfil</h3>
+                <button id="close-edit-modal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="edit-profile-form" class="space-y-4">
+                <div>
+                    <label for="first_name" class="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
+                    <input type="text" id="first_name" name="first_name" value="{{ doctor_info.first_name }}" 
+                           class="w-full border border-gray-300 rounded-lg p-2 text-sm" required>
+                </div>
+                <div>
+                    <label for="last_name" class="block text-sm font-medium text-gray-700 mb-1">Apellido</label>
+                    <input type="text" id="last_name" name="last_name" value="{{ doctor_info.last_name }}" 
+                           class="w-full border border-gray-300 rounded-lg p-2 text-sm" required>
+                </div>
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="email" name="email" value="{{ doctor_info.email }}" 
+                           class="w-full border border-gray-300 rounded-lg p-2 text-sm" required>
+                </div>
+                <div>
+                    <label for="especialidad" class="block text-sm font-medium text-gray-700 mb-1">Especialidad</label>
+                    <input type="text" id="especialidad" name="especialidad" value="{{ doctor_info.especialidad }}" 
+                           class="w-full border border-gray-300 rounded-lg p-2 text-sm" required>
+                </div>
+                <div>
+                    <label for="telefono" class="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
+                    <input type="tel" id="telefono" name="telefono" value="{{ doctor_info.phone }}" 
+                           class="w-full border border-gray-300 rounded-lg p-2 text-sm" required>
+                </div>
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Nueva Contraseña (opcional)</label>
+                    <input type="password" id="password" name="password" 
+                           class="w-full border border-gray-300 rounded-lg p-2 text-sm" 
+                           placeholder="Dejar en blanco para mantener la actual">
+                </div>
+                <div>
+                    <label for="confirm_password" class="block text-sm font-medium text-gray-700 mb-1">Confirmar Nueva Contraseña</label>
+                    <input type="password" id="confirm_password" name="confirm_password" 
+                           class="w-full border border-gray-300 rounded-lg p-2 text-sm" 
+                           placeholder="Solo si cambias la contraseña">
+                </div>
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" id="cancel-edit" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+                        Guardar Cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para detalles de ingresos por citas atendidas -->
+<div id="ingresos-detail-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-xl shadow-lg p-6 w-full max-w-md mx-4">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-bold text-gray-800">Detalles de Ingresos</h3>
+            <button id="close-ingresos-modal" class="text-gray-500 hover:text-gray-700">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div id="ingresos-modal-content" class="mb-6">
+            <div class="space-y-4">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-gray-500">Citas Atendidas</p>
+                        <p class="text-2xl font-bold text-gray-800">{{ estadisticas.citas_atendidas_semana }}</p>
+                    </div>
+                    <div class="bg-green-100 p-2 rounded-full">
+                        <i class="fas fa-check-circle text-green-600"></i>
+                    </div>
+                </div>
+                
+                <div class="pt-4 border-t border-gray-200">
+                    <div class="space-y-3">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Promedio por cita:</span>
+                            <span class="font-medium">${{ "%.0f"|format(estadisticas.promedio_por_cita) }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Ingresos esta semana:</span>
+                            <span class="font-medium">${{ "%.0f"|format(estadisticas.ingresos_semana) }}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-blue-50 p-4 rounded-lg mt-4">
+                    <div class="flex items-center">
+                        <i class="fas fa-info-circle text-blue-500 mr-2"></i>
+                        <p class="text-sm text-blue-700">
+                            Estos ingresos corresponden a las citas atendidas en la semana actual.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="flex justify-end">
+            <button id="ingresos-modal-close" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+                Cerrar
+            </button>
+        </div>
+    </div>
+</div>
+
+    <script>
+    // Variables globales
+    let currentWeekStart = new Date();
+    let selectedDate = new Date();
+    let currentSlide = 0;
+    let citasHoyData = []; // Para almacenar las citas de hoy
+    let currentAppointmentId = null; // Para almacenar el ID de la cita actual
+
+    // Elimina la función inicializarEstadisticas() completamente
+    // Ya no es necesaria porque los datos vienen de Jinja2
+
+    // Función para formatear fecha
+    function formatDate(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    // Función para obtener el inicio de la semana
+    function getWeekStart(date) {
+        const day = date.getDay();
+        const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+        const weekStart = new Date(date);
+        weekStart.setDate(diff);
+        weekStart.setHours(0, 0, 0, 0);
+        return weekStart;
+    }
+
+    // Función para formatear fecha legible
+    function formatReadableDate(date) {
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        return date.toLocaleDateString('es-ES', options);
+    }
+
+    // Función para actualizar el título de la semana
+    function updateWeekTitle() {
+        const weekEnd = new Date(currentWeekStart);
+        weekEnd.setDate(currentWeekStart.getDate() + 6);
+        
+        const title = `${currentWeekStart.getDate()} ${currentWeekStart.toLocaleDateString('es-ES', { month: 'short' })} - ${weekEnd.getDate()} ${weekEnd.toLocaleDateString('es-ES', { month: 'short' })} ${weekEnd.getFullYear()}`;
+        document.getElementById('current-week').textContent = title;
+    }
+
+    // Función para generar los días de la semana
+    function generateWeekDays() {
+        const weekDaysContainer = document.getElementById('week-days');
+        weekDaysContainer.innerHTML = '';
+        
+        for (let i = 0; i < 7; i++) {
+            const dayDate = new Date(currentWeekStart);
+            dayDate.setDate(currentWeekStart.getDate() + i);
+            
+            const dayElement = document.createElement('div');
+            dayElement.className = `p-2 text-center cursor-pointer rounded-lg border-2 transition-colors ${
+                formatDate(dayDate) === formatDate(selectedDate) 
+                ? 'border-blue-600 bg-blue-600 bg-opacity-10 text-blue-600 font-bold' 
+                : 'border-transparent hover:bg-gray-100'
+            }`;
+            
+            dayElement.innerHTML = `
+                <div class="text-sm font-medium">${dayDate.toLocaleDateString('es-ES', { weekday: 'short' })}</div>
+                <div class="text-lg">${dayDate.getDate()}</div>
+            `;
+            
+            dayElement.addEventListener('click', () => selectDay(dayDate));
+            weekDaysContainer.appendChild(dayElement);
+        }
+    }
+
+    // Función para generar las horas
+    function generateHours() {
+        const hoursContainer = document.querySelector('.space-y-1');
+        hoursContainer.innerHTML = '';
+        
+        for (let hour = 8; hour <= 18; hour++) {
+            const hourElement = document.createElement('div');
+            hourElement.className = 'h-12 flex items-center justify-end pr-2 text-sm text-gray-500';
+            hourElement.textContent = `${hour}:00`;
+            hoursContainer.appendChild(hourElement);
+        }
+    }
+
+    // Función para obtener las citas del servidor
+    async function fetchAppointmentsForWeek(startDate, endDate) {
+        try {
+            const response = await fetch(`/doctor/citas-semana?start=${formatDate(startDate)}&end=${formatDate(endDate)}`);
+            const data = await response.json();
+            return data.appointments || {};
+        } catch (error) {
+            console.error('Error fetching appointments:', error);
+            return {};
+        }
+    }
+
+    // Función para obtener citas del día
+    async function fetchAppointmentsForDay(date) {
+        try {
+            const response = await fetch(`/doctor/citas-dia?date=${formatDate(date)}`);
+            const data = await response.json();
+            return data.appointments || [];
+        } catch (error) {
+            console.error('Error fetching appointments for day:', error);
+            return [];
+        }
+    }
+
+    // Función para generar el calendario semanal con citas
+    async function generateCalendar() {
+        const appointmentsContainer = document.getElementById('calendar-appointments');
+        appointmentsContainer.innerHTML = '';
+        
+        const weekEnd = new Date(currentWeekStart);
+        weekEnd.setDate(currentWeekStart.getDate() + 6);
+        
+        // Obtener citas para la semana
+        const appointmentsData = await fetchAppointmentsForWeek(currentWeekStart, weekEnd);
+        
+        for (let i = 0; i < 7; i++) {
+            const dayColumn = document.createElement('div');
+            dayColumn.className = 'space-y-1 relative';
+            
+            const dayDate = new Date(currentWeekStart);
+            dayDate.setDate(currentWeekStart.getDate() + i);
+            const dateStr = formatDate(dayDate);
+            
+            for (let hour = 8; hour <= 18; hour++) {
+                const timeSlot = document.createElement('div');
+                timeSlot.className = 'h-12 border border-gray-200 rounded relative';
+                
+                if (appointmentsData[dateStr]) {
+                    appointmentsData[dateStr].forEach(appointment => {
+                        const aptHour = parseInt(appointment.hora.split(':')[0]);
+                        if (aptHour === hour) {
+                            const aptElement = document.createElement('div');
+                            aptElement.className = `calendar-appointment ${
+                                appointment.estado === 'confirmed' || appointment.estado === 'confirmada' ? 'appointment-confirmed' :
+                                appointment.estado === 'pending' || appointment.estado === 'pendiente' ? 'appointment-pending' :
+                                appointment.estado === 'completed' || appointment.estado === 'completada' ? 'appointment-completed' :
+                                'appointment-canceled'
+                            }`;
+                            
+                            aptElement.style.top = '2px';
+                            aptElement.style.bottom = '2px';
+                            
+                            const pacienteNombre = appointment.paciente_nombre || appointment.paciente || 'Paciente';
+                            aptElement.innerHTML = `
+                                <div class="font-medium truncate">${pacienteNombre.split(' ')[0]}</div>
+                                <div class="text-xs opacity-90 truncate">${appointment.hora}</div>
+                            `;
+                            
+                            aptElement.setAttribute('data-appointment-id', appointment.id);
+                            aptElement.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                showAppointmentDetail(appointment);
+                            });
+                            timeSlot.appendChild(aptElement);
+                        }
+                    });
+                }
+                
+                dayColumn.appendChild(timeSlot);
+            }
+            
+            appointmentsContainer.appendChild(dayColumn);
+        }
+    }
+
+    // Función para seleccionar un día
+    async function selectDay(date) {
+        selectedDate = new Date(date);
+        selectedDate.setHours(0, 0, 0, 0);
+        generateWeekDays();
+        await loadTodayAppointments();
+        document.getElementById('selected-day-title').textContent = 'Citas del Día';
+        document.getElementById('selected-date').textContent = formatReadableDate(selectedDate);
+    }
+
+    // Función para cargar las citas del día seleccionado
+    async function loadTodayAppointments() {
+        const todayAppointmentsContainer = document.getElementById('today-appointments');
+        const currentDate = new Date().toDateString();
+        const selectedDateStr = selectedDate.toDateString();
+        
+        // Si es el día actual, mantener las citas existentes (ya renderizadas por Jinja2)
+        if (currentDate === selectedDateStr) {
+            return; // No reemplazar las citas de hoy
+        }
+        
+        todayAppointmentsContainer.innerHTML = '';
+        
+        const appointmentsForDay = await fetchAppointmentsForDay(selectedDate);
+        
+        if (appointmentsForDay.length > 0) {
+            appointmentsForDay.forEach(appointment => {
+                const aptElement = document.createElement('div');
+                aptElement.className = `appointment-item p-3 rounded-lg border-l-4 ${
+                    appointment.estado === 'confirmed' || appointment.estado === 'confirmada' ? 'border-blue-600' :
+                    appointment.estado === 'pending' || appointment.estado === 'pendiente' ? 'border-yellow-500' :
+                    appointment.estado === 'completed' || appointment.estado === 'completada' ? 'border-green-500' :
+                    'border-red-500'
+                } bg-gray-50 cursor-pointer hover:bg-gray-100 transition-colors`;
+                
+                const pacienteNombre = appointment.paciente_nombre || appointment.paciente || 'Paciente';
+                
+                aptElement.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="font-medium text-gray-800">${pacienteNombre}</h3>
+                            <p class="text-sm text-gray-600">${appointment.motivo}</p>
+                        </div>
+                        <span class="text-sm font-medium ${
+                            appointment.estado === 'confirmed' || appointment.estado === 'confirmada' ? 'text-blue-600' :
+                            appointment.estado === 'pending' || appointment.estado === 'pendiente' ? 'text-yellow-500' :
+                            appointment.estado === 'completed' || appointment.estado === 'completada' ? 'text-green-600' :
+                            'text-red-600'
+                        }">
+                            ${appointment.hora}
+                        </span>
+                    </div>
+                    ${appointment.notas ? `<div class="mt-2 text-sm text-gray-500">
+                        <i class="far fa-sticky-note mr-1"></i>${appointment.notas}
+                    </div>` : ''}
+                    <div class="flex justify-between items-center mt-2">
+                        <span class="text-xs px-2 py-1 rounded-full ${
+                            appointment.estado === 'confirmed' || appointment.estado === 'confirmada' ? 'bg-blue-600 bg-opacity-10 text-blue-600' :
+                            appointment.estado === 'pending' || appointment.estado === 'pendiente' ? 'bg-yellow-500 bg-opacity-10 text-yellow-500' :
+                            appointment.estado === 'completed' || appointment.estado === 'completada' ? 'bg-green-600 bg-opacity-10 text-green-600' :
+                            'bg-red-600 bg-opacity-10 text-red-600'
+                        }">
+                            ${getEstadoText(appointment.estado)}
+                        </span>
+                        <div class="flex space-x-1">
+                            ${appointment.estado === 'pending' || appointment.estado === 'pendiente' ? 
+                            `<button class="text-xs bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700 transition confirm-appointment"
+                                    data-id="${appointment.id}">
+                                <i class="fas fa-check"></i>
+                            </button>` : ''}
+                            <button class="text-xs bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-700 transition edit-appointment"
+                                    data-id="${appointment.id}">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                aptElement.addEventListener('click', (e) => {
+                    if (!e.target.closest('button')) {
+                        showAppointmentDetail(appointment);
+                    }
+                });
+                
+                todayAppointmentsContainer.appendChild(aptElement);
+            });
+        } else {
+            todayAppointmentsContainer.innerHTML = `
+                <div class="text-center py-8 text-gray-500">
+                    <i class="fas fa-calendar-day text-3xl mb-3"></i>
+                    <p>No hay citas programadas para este día</p>
+                    <a href="{{ url_for('main.agendar_cita') }}" class="mt-3 inline-block bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-plus mr-1"></i>
+                        Agendar Cita
+                    </a>
+                </div>
+            `;
+        }
+    }
+
+    // Función para obtener texto del estado
+    function getEstadoText(estado) {
+        const estadoMap = {
+            'confirmed': 'Confirmada',
+            'confirmada': 'Confirmada',
+            'pending': 'Pendiente',
+            'pendiente': 'Pendiente',
+            'completed': 'Completada',
+            'completada': 'Completada',
+            'canceled': 'Cancelada',
+            'cancelada': 'Cancelada'
+        };
+        return estadoMap[estado] || estado;
+    }
+
+    // Función para mostrar detalles de una cita (Primer Modal)
+    function showAppointmentDetail(appointment) {
+        const modal = document.getElementById('appointment-detail-modal');
+        const modalTitle = document.getElementById('detail-modal-title');
+        const modalContent = document.getElementById('detail-modal-content');
+        
+        modalTitle.textContent = 'Detalles de la Cita';
+        
+        const estadoText = getEstadoText(appointment.estado);
+        const pacienteNombre = appointment.paciente_nombre || appointment.paciente || 'Paciente';
+        
+        modalContent.innerHTML = `
+            <div class="space-y-4">
+                <div>
+                    <h4 class="font-medium text-gray-700">Paciente</h4>
+                    <p class="text-gray-900">${pacienteNombre}</p>
+                </div>
+                <div>
+                    <h4 class="font-medium text-gray-700">Fecha y Hora</h4>
+                    <p class="text-gray-900">${appointment.fecha} - ${appointment.hora}</p>
+                </div>
+                <div>
+                    <h4 class="font-medium text-gray-700">Motivo</h4>
+                    <p class="text-gray-900">${appointment.motivo}</p>
+                </div>
+                ${appointment.notas ? `<div>
+                    <h4 class="font-medium text-gray-700">Notas</h4>
+                    <p class="text-gray-900">${appointment.notas}</p>
+                </div>` : ''}
+                <div>
+                    <h4 class="font-medium text-gray-700">Estado</h4>
+                    <span class="inline-block px-2 py-1 rounded text-xs ${
+                        appointment.estado === 'confirmed' || appointment.estado === 'confirmada' ? 'bg-blue-100 text-blue-800' :
+                        appointment.estado === 'pending' || appointment.estado === 'pendiente' ? 'bg-yellow-100 text-yellow-800' :
+                        appointment.estado === 'completed' || appointment.estado === 'completada' ? 'bg-green-100 text-green-800' :
+                        'bg-red-100 text-red-800'
+                    }">
+                        ${estadoText}
+                    </span>
+                </div>
+                ${appointment.motivo_cancelacion ? `<div>
+                    <h4 class="font-medium text-gray-700">Motivo de Cancelación</h4>
+                    <p class="text-gray-900">${appointment.motivo_cancelacion}</p>
+                </div>` : ''}
+            </div>
+        `;
+        
+        // Guardar el ID de la cita actual
+        currentAppointmentId = appointment.id;
+        
+        // Mostrar el botón de cancelar solo si la cita no está ya cancelada o completada
+        const cancelButton = document.getElementById('cancel-appointment-btn');
+        if (appointment.estado === 'canceled' || appointment.estado === 'cancelada' || 
+            appointment.estado === 'completed' || appointment.estado === 'completada') {
+            cancelButton.style.display = 'none';
+        } else {
+            cancelButton.style.display = 'inline-block';
+        }
+        
+        modal.classList.remove('hidden');
+    }
+
+    // Función para abrir el modal de confirmación de cancelación (Segundo Modal)
+    function openCancelConfirmationModal() {
+        const modal = document.getElementById('cancel-confirm-modal');
+        modal.classList.remove('hidden');
+        // Limpiar el campo de motivo
+        document.getElementById('cancel-reason').value = '';
+    }
+
+    // Función para cerrar el modal de confirmación de cancelación
+    function closeCancelConfirmationModal() {
+        const modal = document.getElementById('cancel-confirm-modal');
+        modal.classList.add('hidden');
+    }
+
+    // Función para cancelar una cita
+    async function cancelAppointment(appointmentId, motivo) {
+        try {
+            const response = await fetch('/cancelar-cita/' + appointmentId, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    motivo: motivo
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                showSuccess('Cita cancelada correctamente');
+                closeCancelConfirmationModal();
+                closeAppointmentDetailModal();
+                
+                // Recargar la página después de un breve retraso
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1500);
+            } else {
+                showError(data.message || 'Error al cancelar la cita');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showError('Error al cancelar la cita. Por favor, intenta de nuevo.');
+        }
+    }
+
+    // Función para cerrar el modal de detalles de cita
+    function closeAppointmentDetailModal() {
+        document.getElementById('appointment-detail-modal').classList.add('hidden');
+    }
+
+    // Función para confirmar una cita
+    async function confirmAppointment(appointmentId) {
+        try {
+            const response = await fetch('/doctor/confirmar-cita/' + appointmentId, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                showSuccess('Cita confirmada correctamente');
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1500);
+            } else {
+                showError(data.message || 'Error al confirmar la cita');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showError('Error al confirmar la cita. Por favor, intenta de nuevo.');
+        }
+    }
+
+    // Función para mostrar éxito
+    function showSuccess(message) {
+        const successSection = document.getElementById('success-section');
+        const successMessage = document.getElementById('success-message');
+        
+        successMessage.innerHTML = '<p>' + message + '</p>';
+        successSection.classList.remove('hidden');
+        successSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        
+        setTimeout(() => {
+            successSection.classList.add('hidden');
+        }, 5000);
+    }
+
+    function showIngresosDetailModal() {
+        const modal = document.getElementById('ingresos-detail-modal');
+        modal.classList.remove('hidden');
+    }
+
+    // Función para cerrar el modal de detalles de ingresos
+    function closeIngresosDetailModal() {
+        const modal = document.getElementById('ingresos-detail-modal');
+        modal.classList.add('hidden');
+    }
+
+    // Función para mostrar errores
+    function showError(message) {
+        const errorSection = document.getElementById('error-section');
+        const errorList = document.getElementById('error-list');
+        
+        errorList.innerHTML = '<p>' + message + '</p>';
+        errorSection.classList.remove('hidden');
+        errorSection.scrollIntoView({ behavior: 'smooth' });
+        
+        setTimeout(() => {
+            errorSection.classList.add('hidden');
+        }, 8000);
+    }
+
+    // Función para navegar a la semana anterior
+    async function goToPreviousWeek() {
+        currentWeekStart.setDate(currentWeekStart.getDate() - 7);
+        await updateCalendar();
+    }
+
+    // Función para navegar a la semana siguiente
+    async function goToNextWeek() {
+        currentWeekStart.setDate(currentWeekStart.getDate() + 7);
+        await updateCalendar();
+    }
+
+    // Función para ir a la semana actual
+    async function goToToday() {
+        currentWeekStart = getWeekStart(new Date());
+        selectedDate = new Date();
+        await updateCalendar();
+    }
+
+    // Función para actualizar todo el calendario
+    async function updateCalendar() {
+        updateWeekTitle();
+        generateWeekDays();
+        generateHours();
+        await generateCalendar();
+    }
+
+    // Funciones para el carrusel de estadísticas
+    function goToSlide(slideIndex) {
+        const carousel = document.getElementById('stats-carousel');
+        const indicators = document.querySelectorAll('.carousel-indicator');
+        
+        currentSlide = slideIndex;
+        carousel.scrollTo({
+            left: carousel.offsetWidth * slideIndex,
+            behavior: 'smooth'
+        });
+        
+        indicators.forEach((indicator, index) => {
+            if (index === slideIndex) {
+                indicator.classList.add('active');
+            } else {
+                indicator.classList.remove('active');
+            }
+        });
+    }
+
+    function nextSlide() {
+        const totalSlides = 4;
+        currentSlide = (currentSlide + 1) % totalSlides;
+        goToSlide(currentSlide);
+    }
+
+    function prevSlide() {
+        const totalSlides = 4;
+        currentSlide = (currentSlide - 1 + totalSlides) % totalSlides;
+        goToSlide(currentSlide);
+    }
+
+    // Función para abrir modal de edición de perfil
+    function openEditProfileModal() {
+        const modal = document.getElementById('edit-profile-modal');
+        modal.classList.remove('hidden');
+    }
+
+    // Función para cerrar modal de edición de perfil
+    function closeEditProfileModal() {
+        const modal = document.getElementById('edit-profile-modal');
+        modal.classList.add('hidden');
+    }
+
+    // Función para enviar formulario de edición de perfil
+    async function submitEditProfileForm(formData) {
+        try {
+            const response = await fetch('/doctor/editar-perfil', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                showSuccess(data.message || 'Perfil actualizado correctamente');
+                closeEditProfileModal();
+                
+                document.getElementById('doctor-name').textContent = 
+                    formData.get('first_name') + ' ' + formData.get('last_name');
+                
+                setTimeout(() => {
+                    window.location.reload();
+                }, 2000);
+            } else {
+                showError(data.message || 'Error al actualizar el perfil');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showError('Error al actualizar el perfil. Por favor, intenta de nuevo.');
+        }
+    }
+
+    // Inicialización - VERSIÓN CORREGIDA
+    document.addEventListener('DOMContentLoaded', async function() {
+        // IMPORTANTE: Ya NO llamamos a inicializarEstadisticas()
+        // Los datos ya vienen de Jinja2 directamente en el HTML
+        
+        currentWeekStart = getWeekStart(new Date());
+        selectedDate = new Date();
+        await updateCalendar();
+        
+        // Navegación del calendario
+        document.getElementById('prev-week').addEventListener('click', goToPreviousWeek);
+        document.getElementById('next-week').addEventListener('click', goToNextWeek);
+        document.getElementById('today-btn').addEventListener('click', goToToday);
+        
+        // Navegación del carrusel - VERIFICA QUE ESTOS IDs EXISTAN
+        const carouselNext = document.getElementById('carousel-next');
+        const carouselPrev = document.getElementById('carousel-prev');
+        
+        if (carouselNext) {
+            carouselNext.addEventListener('click', nextSlide);
+        }
+        
+        if (carouselPrev) {
+            carouselPrev.addEventListener('click', prevSlide);
+        }
+        
+        // Indicadores del carrusel
+        document.querySelectorAll('.carousel-indicator').forEach((indicator, index) => {
+            indicator.addEventListener('click', () => goToSlide(index));
+        });
+        
+        // Navegación por swipe
+        const carousel = document.getElementById('stats-carousel');
+        if (carousel) {
+            let startX = 0;
+            let endX = 0;
+            
+            carousel.addEventListener('touchstart', (e) => {
+                startX = e.touches[0].clientX;
+            });
+            
+            carousel.addEventListener('touchend', (e) => {
+                endX = e.changedTouches[0].clientX;
+                const diff = startX - endX;
+                
+                if (Math.abs(diff) > 50) {
+                    if (diff > 0) {
+                        nextSlide();
+                    } else {
+                        prevSlide();
+                    }
+                }
+            });
+        }
+        
+        // Event listeners para confirmar citas
+        document.addEventListener('click', function(e) {
+            if (e.target.closest('.confirm-appointment')) {
+                const appointmentId = e.target.closest('.confirm-appointment').getAttribute('data-id');
+                if (confirm('¿Estás seguro de que quieres confirmar esta cita?')) {
+                    confirmAppointment(appointmentId);
+                }
+            }
+        });
+        
+        // Event listeners para modal de detalles (Primer Modal)
+        document.getElementById('close-detail-modal').addEventListener('click', closeAppointmentDetailModal);
+        document.getElementById('detail-modal-close').addEventListener('click', closeAppointmentDetailModal);
+        document.getElementById('appointment-detail-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'appointment-detail-modal') {
+                closeAppointmentDetailModal();
+            }
+        });
+        
+        // Botón Cancelar Cita en el primer modal
+        document.getElementById('cancel-appointment-btn').addEventListener('click', () => {
+            closeAppointmentDetailModal();
+            openCancelConfirmationModal();
+        });
+        
+        // Event listeners para modal de confirmación de cancelación (Segundo Modal)
+        document.getElementById('close-cancel-modal').addEventListener('click', closeCancelConfirmationModal);
+        document.getElementById('cancel-cancel-btn').addEventListener('click', closeCancelConfirmationModal);
+        document.getElementById('cancel-confirm-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'cancel-confirm-modal') {
+                closeCancelConfirmationModal();
+            }
+        });
+        
+        // Botón Confirmar Cancelación
+        document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+            const motivo = document.getElementById('cancel-reason').value.trim();
+            
+            if (!motivo) {
+                alert('Por favor, ingrese el motivo de la cancelación.');
+                document.getElementById('cancel-reason').focus();
+                return;
+            }
+            
+            if (currentAppointmentId) {
+                if (confirm('¿Está completamente seguro de cancelar esta cita?')) {
+                    cancelAppointment(currentAppointmentId, motivo);
+                }
+            }
+        });
+        
+        // Event listeners para modal de edición de perfil
+        document.getElementById('edit-profile-btn').addEventListener('click', openEditProfileModal);
+        document.getElementById('close-edit-modal').addEventListener('click', closeEditProfileModal);
+        document.getElementById('cancel-edit').addEventListener('click', closeEditProfileModal);
+        
+        document.getElementById('edit-profile-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'edit-profile-modal') {
+                closeEditProfileModal();
+            }
+        });
+        
+        document.getElementById('edit-profile-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            submitEditProfileForm(formData);
+        });
+        
+        // Event listener para editar consultorio
+        document.getElementById('edit-clinic-btn').addEventListener('click', () => {
+            alert('Funcionalidad de edición de consultorio próximamente disponible');
+        });
+
+        const ingresosMobileCard = document.getElementById('ingresos-mobile-card');
+        if (ingresosMobileCard) {
+            ingresosMobileCard.addEventListener('click', showIngresosDetailModal);
+        }
+
+        const ingresosDesktopCard = document.getElementById('ingresos-desktop-card');
+    if (ingresosDesktopCard) {
+        ingresosDesktopCard.addEventListener('click', showIngresosDetailModal);
+    }
+    
+    // Event listeners para cerrar el modal de ingresos
+    document.getElementById('close-ingresos-modal').addEventListener('click', closeIngresosDetailModal);
+    document.getElementById('ingresos-modal-close').addEventListener('click', closeIngresosDetailModal);
+    
+    // Cerrar modal al hacer clic fuera
+    document.getElementById('ingresos-detail-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'ingresos-detail-modal') {
+            closeIngresosDetailModal();
+        }
+    });
+    });
+</script>
+</body>
+</html>

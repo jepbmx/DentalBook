@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro - DentalBook</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Scripts de Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-auth-compat.js"></script>
+    
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0220a7 0%, #5407a1 100%);
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        .auth-bg {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            width: 100%;
+        }
+        
+        .register-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 1.5rem;
+            width: 100%;
+            max-width: 500px;
+            padding: 2rem;
+        }
+        
+        .input-field {
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px solid transparent;
+        }
+        
+        .input-field:focus {
+            background: white;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #1c3cca 0%, #5407a1 100%);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn-primary:hover::before {
+            left: 100%;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-google {
+            background: white;
+            border: 2px solid #e5e7eb;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-google:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border-color: #d1d5db;
+        }
+        
+        .btn-google::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0,0,0,0.02), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn-google:hover::before {
+            left: 100%;
+        }
+        
+        .floating-icon {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+        
+        .pulse-dot {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .slide-up {
+            animation: slideUp 0.8s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from { 
+                transform: translateY(30px); 
+                opacity: 0; 
+            }
+            to { 
+                transform: translateY(0); 
+                opacity: 1; 
+            }
+        }
+        
+        .error-shake {
+            animation: shake 0.5s ease-in-out;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: #9ca3af;
+            font-size: 0.875rem;
+        }
+        
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .divider::before {
+            margin-right: 1rem;
+        }
+        
+        .divider::after {
+            margin-left: 1rem;
+        }
+        
+        .password-strength {
+            height: 4px;
+            border-radius: 2px;
+            margin-top: 4px;
+            transition: all 0.3s ease;
+        }
+        
+        .strength-weak {
+            background-color: #ef4444;
+            width: 25%;
+        }
+        
+        .strength-medium {
+            background-color: #f59e0b;
+            width: 50%;
+        }
+        
+        .strength-strong {
+            background-color: #10b981;
+            width: 100%;
+        }
+
+        /* Alertas de Flask */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            border-left: 4px solid;
+        }
+        
+        .alert-danger {
+            background-color: #fef2f2;
+            border-color: #dc2626;
+            color: #dc2626;
+        }
+        
+        .alert-success {
+            background-color: #f0fdf4;
+            border-color: #16a34a;
+            color: #16a34a;
+        }
+
+        /* Responsive fixes */
+        @media (max-width: 480px) {
+            .auth-bg {
+                padding: 10px;
+                align-items: flex-start;
+            }
+            
+            .register-card {
+                padding: 1.5rem;
+                margin: 20px 0;
+            }
+        }
+    </style>
+</head>
+<body class="auth-bg">
+    <div class="max-w-lg w-full">
+        <!-- Tarjeta de Registro -->
+        <div class="register-card rounded-3xl p-8 slide-up">
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <div class="w-20 h-20 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                    <i class="fas fa-tooth text-white text-3xl"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">DentalBook</h1>
+                <p class="text-gray-600">Registro de Paciente</p>
+                
+                <!-- Indicador de estado -->
+                <div class="flex items-center justify-center mt-4">
+                    <div class="w-2 h-2 bg-green-500 rounded-full pulse-dot mr-2"></div>
+                    <span class="text-xs text-green-600 font-medium">Sistema en línea</span>
+                </div>
+            </div>
+
+            <!-- Alertas de Flask -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'danger' else 'success' }} error-shake mb-6">
+                            <div class="flex items-start">
+                                <div class="flex-shrink-0">
+                                    <i class="fas fa-{{ 'exclamation-circle' if category == 'danger' else 'check-circle' }} mt-0.5"></i>
+                                </div>
+                                <div class="ml-3">
+                                    <p class="text-sm">{{ message }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Alertas de error JavaScript -->
+            <div id="error-alert" class="hidden mb-6">
+                <div class="bg-red-50 border-l-4 border-red-500 rounded-r-lg p-4 error-shake">
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0">
+                            <i class="fas fa-exclamation-circle text-red-500 mt-0.5"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="text-red-800 font-medium text-sm" id="error-title">Error en el registro</h3>
+                            <p id="error-message" class="text-red-700 text-sm mt-1"></p>
+                        </div>
+                        <button type="button" class="ml-auto text-red-500 hover:text-red-700" onclick="hideError()">
+                            <i class="fas fa-times text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Instrucción -->
+            <div class="text-center mb-6">
+                <p class="text-gray-600 text-sm">
+                    Regístrate con Google o rellena el siguiente formulario
+                </p>
+            </div>
+
+            <!-- Botón de Google (REAL) -->
+            <button type="button" id="google-register" 
+                    class="btn-google w-full py-3 px-4 font-medium rounded-xl focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 flex items-center justify-center mb-6">
+                <div class="flex items-center justify-center">
+                    <svg class="w-5 h-5 mr-3" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                    </svg>
+                    <span class="text-gray-700">Registrarse con Google</span>
+                </div>
+            </button>
+
+            <!-- Separador -->
+            <div class="divider text-gray-500 text-sm mb-6">
+                O
+            </div>
+
+            <!-- Formulario de Registro -->
+            <form class="space-y-4" action="{{ url_for('main.register_patient') }}" method="POST" id="register-form">
+                <!-- Información Personal -->
+                <div class="border-b border-gray-200 pb-4">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-3 flex items-center">
+                        <i class="fas fa-user-circle mr-2 text-indigo-600"></i>
+                        Información Personal
+                    </h3>
+                    
+                    <!-- Nombre Completo -->
+                    <div class="mb-4">
+                        <label for="fullname" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-user mr-2 text-gray-400"></i>
+                            Nombre Completo *
+                        </label>
+                        <div class="relative">
+                            <input id="fullname" name="fullname" type="text" required 
+                                   class="input-field w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-0"
+                                   placeholder="Ingrese su nombre completo">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                <i class="fas fa-check text-green-500 hidden" id="fullname-valid"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Email -->
+                    <div class="mb-4">
+                        <label for="email" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-envelope mr-2 text-gray-400"></i>
+                            Correo Electrónico *
+                        </label>
+                        <div class="relative">
+                            <input id="email" name="email" type="email" autocomplete="email" required 
+                                   class="input-field w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-0"
+                                   placeholder="ejemplo@correo.com">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                <i class="fas fa-check text-green-500 hidden" id="email-valid"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Teléfono -->
+                    <div class="mb-4">
+                        <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-phone mr-2 text-gray-400"></i>
+                            Teléfono *
+                        </label>
+                        <div class="relative">
+                            <input id="phone" name="phone" type="tel" required 
+                                   class="input-field w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-0"
+                                   placeholder="Ingrese su número de teléfono">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                <i class="fas fa-check text-green-500 hidden" id="phone-valid"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Fecha de Nacimiento -->
+                    <div class="mb-4">
+                        <label for="birthdate" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-calendar mr-2 text-gray-400"></i>
+                            Fecha de Nacimiento *
+                        </label>
+                        <input id="birthdate" name="birthdate" type="date" required 
+                               class="input-field w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-0">
+                    </div>
+
+                    <!-- Género -->
+                    <div class="mb-4">
+                        <label for="gender" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-venus-mars mr-2 text-gray-400"></i>
+                            Género *
+                        </label>
+                        <select id="gender" name="gender" required 
+                                class="input-field w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-0">
+                            <option value="">Seleccione su género</option>
+                            <option value="male">Masculino</option>
+                            <option value="female">Femenino</option>
+                            <option value="other">Otro</option>
+                            <option value="prefer_not_to_say">Prefiero no decir</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Información Médica -->
+                <div class="border-b border-gray-200 pb-4">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-3 flex items-center">
+                        <i class="fas fa-file-medical mr-2 text-indigo-600"></i>
+                        Información Médica
+                    </h3>
+                    
+                    <!-- Alergias -->
+                    <div class="mb-4">
+                        <label for="allergies" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-allergies mr-2 text-gray-400"></i>
+                            Alergias (separadas por comas)
+                        </label>
+                        <input id="allergies" name="allergies" type="text" 
+                               class="input-field w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-0"
+                               placeholder="Ej: penicilina, aspirina, etc.">
+                        <p class="text-xs text-gray-500 mt-1">Deje vacío si no tiene alergias conocidas</p>
+                    </div>
+
+                    <!-- Notas Médicas -->
+                    <div class="mb-4">
+                        <label for="medical_notes" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-notes-medical mr-2 text-gray-400"></i>
+                            Notas Médicas Importantes
+                        </label>
+                        <textarea id="medical_notes" name="medical_notes" rows="3"
+                                  class="input-field w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-0 resize-none"
+                                  placeholder="Información médica relevante, condiciones crónicas, medicamentos, etc."></textarea>
+                        <p class="text-xs text-gray-500 mt-1">Información que considere importante para su tratamiento dental</p>
+                    </div>
+                </div>
+
+                <!-- Seguridad -->
+                <div class="pb-4">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-3 flex items-center">
+                        <i class="fas fa-shield-alt mr-2 text-indigo-600"></i>
+                        Seguridad
+                    </h3>
+                    
+                    <!-- Contraseña -->
+                    <div class="mb-4">
+                        <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-key mr-2 text-gray-400"></i>
+                            Contraseña *
+                        </label>
+                        <div class="relative">
+                            <input id="password" name="password" type="password" autocomplete="new-password" required 
+                                   class="input-field w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-0 pr-12"
+                                   placeholder="Cree una contraseña segura (mín. 6 caracteres)">
+                            <button type="button" id="toggle-password" class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                <i class="fas fa-eye text-gray-400 hover:text-gray-600 transition-colors"></i>
+                            </button>
+                        </div>
+                        <div id="password-strength" class="password-strength"></div>
+                        <p id="password-hint" class="text-xs text-gray-500 mt-1"></p>
+                    </div>
+
+                    <!-- Confirmar Contraseña -->
+                    <div class="mb-4">
+                        <label for="confirm-password" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-key mr-2 text-gray-400"></i>
+                            Confirmar Contraseña *
+                        </label>
+                        <div class="relative">
+                            <input id="confirm-password" name="confirm-password" type="password" autocomplete="new-password" required 
+                                   class="input-field w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-0 pr-12"
+                                   placeholder="Repita su contraseña">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                <i class="fas fa-check text-green-500 hidden" id="confirm-password-valid"></i>
+                            </div>
+                        </div>
+                        <p id="confirm-password-hint" class="text-xs text-gray-500 mt-1"></p>
+                    </div>
+                </div>
+
+                <!-- Términos y Condiciones -->
+                <div class="flex items-start text-sm">
+                    <div class="flex items-center h-5">
+                        <input id="terms" name="terms" type="checkbox" required 
+                               class="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 rounded">
+                    </div>
+                    <div class="ml-3">
+                        <label for="terms" class="text-gray-700">
+                            Acepto los <a href="#" class="text-indigo-600 hover:text-indigo-500">términos y condiciones</a> y la <a href="#" class="text-indigo-600 hover:text-indigo-500">política de privacidad</a> *
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Botón de Registro -->
+                <button type="submit" 
+                        class="btn-primary w-full py-3 px-4 text-white font-medium rounded-xl focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 mt-4">
+                    <i class="fas fa-user-plus mr-2"></i>
+                    Crear Cuenta
+                </button>
+            </form>
+
+            <!-- Enlaces adicionales -->
+            <div class="mt-6 text-center">
+                <p class="text-sm text-gray-600">
+                    ¿Ya tienes una cuenta? 
+                    <a href="{{ url_for('main.login') }}" class="text-indigo-600 hover:text-indigo-500 font-medium">
+                        Inicia Sesión
+                    </a>
+                </p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center mt-6">
+            <p class="text-xs text-white opacity-70">
+                &copy; 2023 DentalBook v2.4.1 • 
+                <a href="#" class="hover:underline">Términos</a> • 
+                <a href="#" class="hover:underline">Privacidad</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // CONFIGURACIÓN FIREBASE
+        // ============================================
+            const firebaseConfig = {
+                apiKey: "AIzaSyATTGUec4febFvkWel2M9HF4KPnjcz1dUk",
+                authDomain: "dentalbook-58a56.firebaseapp.com",
+                projectId: "dentalbook-58a56",
+                storageBucket: "dentalbook-58a56.firebasestorage.app",
+                messagingSenderId: "706055010447",
+                appId: "1:706055010447:web:426bf3d8e96e2870f158fa"
+            };
+
+        // Inicializa Firebase
+        const app = firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+
+        // ============================================
+        // FUNCIONES DE GOOGLE AUTH PARA PACIENTES
+        // ============================================
+
+        async function signInWithGooglePatient() {
+            const button = document.getElementById('google-register');
+            const originalContent = button.innerHTML;
+            
+                const currentUser = auth.currentUser;
+                    if (currentUser) {
+                        const confirmed = confirm("Ya tienes una sesión iniciada. ¿Deseas cerrarla y registrarte como paciente?");
+                        if (!confirmed) {
+                            return;
+                        }
+                        await auth.signOut();  // Cerrar sesión de Firebase
+                    }
+
+            try {
+                // Mostrar estado de carga
+                button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Conectando con Google...';
+                button.disabled = true;
+                
+                // Configurar proveedor de Google
+                const provider = new firebase.auth.GoogleAuthProvider();
+                provider.addScope('profile');
+                provider.addScope('email');
+                
+                // Intentar autenticación con popup
+                let result;
+                try {
+                    result = await auth.signInWithPopup(provider);
+                } catch (popupError) {
+                    if (popupError.code === 'auth/popup-blocked') {
+                        // Si el popup está bloqueado, mostrar mensaje
+                        throw new Error('popup-blocked');
+                    }
+                    throw popupError;
+                }
+                
+                // Usuario autenticado exitosamente
+                const user = result.user;
+                const idToken = await user.getIdToken();
+                
+                // Enviar token al backend para registro de paciente
+                button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Completando registro...';
+                
+                const response = await fetch('/auth/firebase-callback', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        token: idToken,
+                        role: 'patient',
+                        userData: {
+                            displayName: user.displayName,
+                            email: user.email,
+                            photoURL: user.photoURL,
+                            phoneNumber: user.phoneNumber
+                        }
+                    })
+                });
+
+                    console.log("⭐ Datos enviados:", { token: idToken, role: 'patient' }); // Agrega esto
+
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Éxito - Mostrar confirmación
+                    button.innerHTML = '<i class="fas fa-check mr-2"></i>¡Registro exitoso!';
+                    button.classList.remove('btn-google');
+                    button.classList.add('bg-green-500', 'text-white', 'border-green-500');
+                    
+                    // Redirigir después de 1.5 segundos
+                    setTimeout(() => {
+                        if (data.redirectUrl) {
+                            window.location.href = data.redirectUrl;
+                        } else {
+                            window.location.href = '/complete-patient-profile';
+                        }
+                    }, 1500);
+                } else {
+                    throw new Error(data.error || 'Error en el servidor');
+                }
+                
+            } catch (error) {
+                console.error("Error en registro Google paciente:", error);
+                
+                // Restaurar botón
+                button.innerHTML = originalContent;
+                button.disabled = false;
+                
+                // Determinar mensaje de error apropiado
+                let errorTitle = "Error en el registro";
+                let errorMessage = "No se pudo completar el registro con Google";
+                
+                if (error.message === 'popup-blocked') {
+                    errorTitle = "Popup bloqueado";
+                    errorMessage = "Por favor, permite ventanas emergentes para este sitio o intenta registrarte con el formulario.";
+                } else if (error.code) {
+                    switch(error.code) {
+                        case 'auth/popup-closed-by-user':
+                            errorTitle = "Registro cancelado";
+                            errorMessage = "Cerraste la ventana de autenticación. Intenta nuevamente.";
+                            break;
+                        case 'auth/network-request-failed':
+                            errorTitle = "Error de conexión";
+                            errorMessage = "Verifica tu conexión a internet e intenta nuevamente.";
+                            break;
+                        case 'auth/account-exists-with-different-credential':
+                            errorTitle = "Cuenta existente";
+                            errorMessage = "Ya existe una cuenta con este email. Inicia sesión en su lugar.";
+                            break;
+                        default:
+                            if (error.message.includes('firestore') || error.message.includes('Firestore')) {
+                                errorTitle = "Error en base de datos";
+                                errorMessage = "Error al crear tu cuenta. Intenta nuevamente.";
+                            }
+                    }
+                }
+                
+                showError(errorTitle, errorMessage);
+            }
+        }
+
+        // ============================================
+        // FUNCIONES DE UI Y VALIDACIÓN
+        // ============================================
+
+        // Mostrar/ocultar contraseña
+        document.getElementById('toggle-password').addEventListener('click', function() {
+            const passwordInput = document.getElementById('password');
+            const icon = this.querySelector('i');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        });
+
+        // Validación de campos en tiempo real
+        document.getElementById('fullname').addEventListener('input', function() {
+            const validIcon = document.getElementById('fullname-valid');
+            if (this.value.length >= 3) {
+                validIcon.classList.remove('hidden');
+            } else {
+                validIcon.classList.add('hidden');
+            }
+        });
+
+        document.getElementById('email').addEventListener('input', function() {
+            const validIcon = document.getElementById('email-valid');
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (emailRegex.test(this.value)) {
+                validIcon.classList.remove('hidden');
+            } else {
+                validIcon.classList.add('hidden');
+            }
+        });
+
+        document.getElementById('phone').addEventListener('input', function() {
+            const validIcon = document.getElementById('phone-valid');
+            const phoneRegex = /^[0-9+\-\s()]{10,}$/;
+            if (phoneRegex.test(this.value)) {
+                validIcon.classList.remove('hidden');
+            } else {
+                validIcon.classList.add('hidden');
+            }
+        });
+
+        // Validación de fecha de nacimiento
+        document.getElementById('birthdate').addEventListener('change', function() {
+            const birthdate = new Date(this.value);
+            const today = new Date();
+            const age = today.getFullYear() - birthdate.getFullYear();
+            
+            if (age < 0 || age > 120) {
+                showError('Fecha inválida', 'Por favor ingrese una fecha de nacimiento válida');
+            }
+        });
+
+        // Validación de contraseña
+        document.getElementById('password').addEventListener('input', function() {
+            const password = this.value;
+            const strengthBar = document.getElementById('password-strength');
+            const hint = document.getElementById('password-hint');
+            
+            // Reiniciar
+            strengthBar.className = 'password-strength';
+            hint.textContent = '';
+            
+            if (password.length === 0) return;
+            
+            // Calcular fortaleza
+            let strength = 0;
+            let feedback = '';
+            
+            if (password.length >= 8) strength += 1;
+            if (/[a-z]/.test(password)) strength += 1;
+            if (/[A-Z]/.test(password)) strength += 1;
+            if (/[0-9]/.test(password)) strength += 1;
+            if (/[^a-zA-Z0-9]/.test(password)) strength += 1;
+            
+            // Actualizar UI
+            if (strength <= 2) {
+                strengthBar.classList.add('strength-weak');
+                feedback = 'Contraseña débil';
+            } else if (strength <= 4) {
+                strengthBar.classList.add('strength-medium');
+                feedback = 'Contraseña media';
+            } else {
+                strengthBar.classList.add('strength-strong');
+                feedback = 'Contraseña fuerte';
+            }
+            
+            hint.textContent = feedback;
+            
+            // Validar confirmación de contraseña
+            validatePasswordConfirmation();
+        });
+
+        // Validar confirmación de contraseña
+        document.getElementById('confirm-password').addEventListener('input', validatePasswordConfirmation);
+        
+        function validatePasswordConfirmation() {
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+            const validIcon = document.getElementById('confirm-password-valid');
+            const hint = document.getElementById('confirm-password-hint');
+            
+            if (confirmPassword.length === 0) {
+                validIcon.classList.add('hidden');
+                hint.textContent = '';
+                return;
+            }
+            
+            if (password === confirmPassword) {
+                validIcon.classList.remove('hidden');
+                hint.textContent = 'Las contraseñas coinciden';
+                hint.className = 'text-xs text-green-500 mt-1';
+            } else {
+                validIcon.classList.add('hidden');
+                hint.textContent = 'Las contraseñas no coinciden';
+                hint.className = 'text-xs text-red-500 mt-1';
+            }
+        }
+
+        // Ocultar error
+        function hideError() {
+            document.getElementById('error-alert').classList.add('hidden');
+        }
+
+        // Mostrar error
+        function showError(title, message) {
+            document.getElementById('error-title').textContent = title;
+            document.getElementById('error-message').textContent = message;
+            document.getElementById('error-alert').classList.remove('hidden');
+        }
+
+        // Manejo del formulario de registro
+        document.getElementById('register-form').addEventListener('submit', function(e) {
+            // Validación adicional antes del envío
+            const birthdate = document.getElementById('birthdate').value;
+            const gender = document.getElementById('gender').value;
+            
+            if (!birthdate) {
+                e.preventDefault();
+                showError('Campo requerido', 'La fecha de nacimiento es obligatoria');
+                return;
+            }
+            
+            if (!gender) {
+                e.preventDefault();
+                showError('Campo requerido', 'El género es obligatorio');
+                return;
+            }
+        });
+
+        // ============================================
+        // CONFIGURACIÓN DEL BOTÓN GOOGLE
+        // ============================================
+        
+        // Configurar el botón de Google
+        const googleButton = document.getElementById('google-register');
+        if (googleButton) {
+            googleButton.addEventListener('click', signInWithGooglePatient);
+        }
+
+        // Verificar si ya hay un usuario autenticado
+        auth.onAuthStateChanged((user) => {
+            if (user && window.location.pathname.includes('/register-patient')) {
+                console.log('Usuario ya autenticado, redirigiendo...');
+                user.getIdToken().then((token) => {
+                    // Enviar token al backend
+                    fetch('/auth/firebase-callback', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            token: token,
+                            role: 'patient'
+                        })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success && data.redirectUrl) {
+                            window.location.href = data.redirectUrl;
+                        }
+                    });
+                });
+            }
+        });
+
+        // ============================================
+        // EFECTOS VISUALES ADICIONALES
+        // ============================================
+
+        // Efectos de hover en inputs
+        const inputs = document.querySelectorAll('input, select, textarea');
+        inputs.forEach(input => {
+            input.addEventListener('mouseenter', function() {
+                this.parentElement.classList.add('transform', 'scale-105');
+            });
+            
+            input.addEventListener('mouseleave', function() {
+                this.parentElement.classList.remove('transform', 'scale-105');
+            });
+        });
+
+        // Auto-ocultar alertas después de 5 segundos
+        setTimeout(() => {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(alert => {
+                alert.style.opacity = '0';
+                alert.style.transition = 'opacity 0.5s ease';
+                setTimeout(() => alert.remove(), 500);
+            });
+        }, 5000);
+
+        // Establecer fecha máxima (hoy) para fecha de nacimiento
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('birthdate').max = today;
+
+        // Capturar errores no manejados
+        window.addEventListener('error', function(event) {
+            console.error('Error no manejado:', event.error);
+            if (event.error.message && event.error.message.includes('firebase')) {
+                showError('Error de Firebase', 'Hubo un problema con la autenticación. Recarga la página e intenta nuevamente.');
+            }
+        });
+    </script>
+</body>
+</html>

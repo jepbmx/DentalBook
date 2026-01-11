@@ -1,0 +1,48 @@
+# ========================
+# Python / Flask
+# ========================
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.sqlite3
+instance/
+.env
+.venv/
+venv/
+ENV/
+env/
+*.log
+
+# ========================
+# Firebase / Credenciales
+# ========================
+keys/
+service-account.json
+*.json
+
+# ⚠️ Si tienes otros JSON importantes, mejor usa solo:
+# keys/service-account.json
+
+# ========================
+# Variables de entorno
+# ========================
+.env
+.env.*
+
+# ========================
+# VSCode / IDEs
+# ========================
+.vscode/
+.idea/
+
+# ========================
+# Sistema Operativo
+# ========================
+.DS_Store
+Thumbs.db
+
+# ========================
+# Git
+# ========================
+*.swp

@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agendar Cita - DentalBook</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/es.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-[#0220a7] shadow-sm">
+        <div class="container mx-auto px-4 py-7 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fas fa-tooth text-white text-2xl"></i>
+                <h1 class="text-xl font-bold text-white">Sonrisa Dental</h1>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span class="text-white">Hola, {{ current_user.first_name }}</span>
+                <button class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition">
+                    <i class="fas fa-sign-out-alt mr-2"></i>Cerrar Sesión
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Calendario de Disponibilidad -->
+            <div class="lg:col-span-1 bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">
+                    <i class="fas fa-calendar-check mr-2 text-blue-600"></i>Disponibilidad
+                </h3>
+                
+                <!-- Información del Doctor Seleccionado -->
+                <div id="doctor-info" class="mb-4 p-3 bg-blue-50 rounded-lg hidden">
+                    <div class="flex items-center justify-between">
+                        <span id="selected-doctor-name" class="font-medium text-blue-800"></span>
+                        <button id="refresh-availability" class="text-blue-600 hover:text-blue-800">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Horarios de Atención -->
+                <div id="doctor-schedule" class="hidden mb-4">
+                    <h4 class="font-medium text-gray-700 mb-2 text-sm">Horarios de atención:</h4>
+                    <div id="schedule-list" class="space-y-2"></div>
+                </div>
+                
+                <!-- Calendario de disponibilidad -->
+                <div id="availability-calendar" class="mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <button id="prev-month" class="p-2 rounded-full hover:bg-gray-100">
+                            <i class="fas fa-chevron-left text-gray-600"></i>
+                        </button>
+                        <h4 id="current-month" class="font-semibold text-gray-800">{{ current_month }} {{ current_year }}</h4>
+                        <button id="next-month" class="p-2 rounded-full hover:bg-gray-100">
+                            <i class="fas fa-chevron-right text-gray-600"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="grid grid-cols-7 gap-1 mb-2">
+                        <div class="text-center text-xs font-medium text-gray-500">Lun</div>
+                        <div class="text-center text-xs font-medium text-gray-500">Mar</div>
+                        <div class="text-center text-xs font-medium text-gray-500">Mié</div>
+                        <div class="text-center text-xs font-medium text-gray-500">Jue</div>
+                        <div class="text-center text-xs font-medium text-gray-500">Vie</div>
+                        <div class="text-center text-xs font-medium text-gray-500">Sáb</div>
+                        <div class="text-center text-xs font-medium text-gray-500">Dom</div>
+                    </div>
+                    
+                    <div id="calendar-days" class="grid grid-cols-7 gap-1">
+                        <!-- Los días se generarán dinámicamente con JavaScript -->
+                    </div>
+                </div>
+                
+                <!-- Leyenda -->
+                <div class="border-t pt-4">
+                    <h5 class="text-sm font-medium text-gray-700 mb-2">Leyenda:</h5>
+                    <div class="flex items-center space-x-2 mb-1">
+                        <div class="w-3 h-3 bg-green-100 border border-green-400 rounded"></div>
+                        <span class="text-xs text-gray-600">Disponible</span>
+                    </div>
+                    <div class="flex items-center space-x-2 mb-1">
+                        <div class="w-3 h-3 bg-red-100 border border-red-400 rounded"></div>
+                        <span class="text-xs text-gray-600">No disponible</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formulario de Cita -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                    <div class="bg-blue-600 text-white p-6">
+                        <h2 class="text-2xl font-bold">Agendar Nueva Cita</h2>
+                        <p class="mt-2">Complete el formulario para programar una cita</p>
+                    </div>
+
+                    <!-- Sección de Errores -->
+                    <div id="error-section" class="hidden bg-red-50 border-l-4 border-red-500 p-4 m-6">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <i class="fas fa-exclamation-circle text-red-500"></i>
+                            </div>
+                            <div class="ml-3">
+                                <h3 class="text-sm font-medium text-red-800">Errores en el formulario</h3>
+                                <div class="mt-2 text-sm text-red-700" id="error-list"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Formulario -->
+                    <!-- Formulario -->
+                    <form id="appointment-form" class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="md:col-span-2 mt-4">
+                            <h3 class="text-lg font-semibold text-gray-800 border-b pb-2 mb-4">
+                                <i class="fas fa-calendar-alt mr-2 text-blue-600"></i>Detalles de la Cita
+                            </h3>
+                        </div>
+
+                        <!-- 1. Dentista Asignado -->
+                        <div class="md:col-span-2">
+                            <label for="dentist" class="block text-sm font-medium text-gray-700 mb-1">
+                                Dentista Asignado *
+                            </label>
+                            <select id="dentist" name="dentist" 
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">Seleccione un dentista</option>
+                                <!-- Jinja2 directo en HTML -->
+                                {% for doctor in doctores %}
+                                <option value="{{ doctor.id }}">
+                                    Dr. {{ doctor.first_name }} {{ doctor.last_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            
+                            <!-- Información de debug con Jinja2 -->
+                            {% if doctores %}
+                            <div class="mt-2 text-xs text-green-600">
+                                <i class="fas fa-check-circle"></i>
+                                {{ doctores|length }} doctores disponibles
+                            </div>
+                            {% else %}
+                            <div class="mt-2 text-xs text-red-600">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                No hay doctores disponibles
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- 2. Fecha de la Cita -->
+                        <div>
+                            <label for="appointment-date" class="block text-sm font-medium text-gray-700 mb-1">
+                                Fecha de la Cita *
+                            </label>
+                            <input type="text" id="appointment-date" name="appointment-date" 
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                   placeholder="Seleccione una fecha">
+                        </div>
+
+                        <!-- 3. Hora de la Cita -->
+                        <div>
+                            <label for="appointment-time" class="block text-sm font-medium text-gray-700 mb-1">
+                                Hora de la Cita *
+                            </label>
+                            <select id="appointment-time" name="appointment-time" 
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">Seleccione una hora</option>
+                            </select>
+                            <div id="time-slots-info" class="mt-2 text-sm text-gray-500 hidden"></div>
+                        </div>
+
+                        <!-- 4. Tipo de Tratamiento -->
+                        <div class="md:col-span-2">
+                            <label for="treatment-type" class="block text-sm font-medium text-gray-700 mb-1">
+                                Tipo de Tratamiento *
+                            </label>
+                            
+                            <!-- Grupo de selección con tratamientos dinámicos -->
+                            <div class="relative">
+                                <select id="treatment-type" name="treatment-type" 
+                                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 appearance-none">
+                                    <option value="">Seleccione un tratamiento</option>
+                                    
+                                    <!-- ⭐ NUEVO: Los tratamientos del consultorio se cargarán aquí dinámicamente -->
+
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                                    <i class="fas fa-chevron-down"></i>
+                                </div>
+                            </div>
+                            
+                            <!-- Información del tratamiento seleccionado -->
+                            <div id="treatment-info" class="mt-2 hidden">
+                                <div class="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                        <div>
+                                            <span class="text-xs font-medium text-blue-700">Precio:</span>
+                                            <p id="treatment-price" class="text-sm text-blue-800"></p>
+                                        </div>
+                                        <div>
+                                            <span class="text-xs font-medium text-blue-700">Duración:</span>
+                                            <p id="treatment-duration" class="text-sm text-blue-800"></p>
+                                        </div>
+                                        <div class="md:col-span-3">
+                                            <span class="text-xs font-medium text-blue-700">Descripción:</span>
+                                            <p id="treatment-description" class="text-sm text-blue-800"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- ⭐ MODIFICADO: Indicador dinámico -->
+                            <div class="mt-2 text-xs text-gray-500" id="treatment-status">
+                                <i class="fas fa-info-circle mr-1"></i>
+                                Seleccione un dentista para ver tratamientos disponibles
+                            </div>
+                        </div>
+
+                        <!-- 5. Notas Adicionales -->
+                        <div class="md:col-span-2">
+                            <label for="notes" class="block text-sm font-medium text-gray-700 mb-1">
+                                Notas Adicionales
+                            </label>
+                            <textarea id="notes" name="notes" rows="3" 
+                                      class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                      placeholder="Ingrese cualquier información adicional..."></textarea>
+                        </div>
+
+                        <!-- Botones -->
+                        <div class="md:col-span-2 flex flex-col sm:flex-row justify-end space-y-3 sm:space-y-0 sm:space-x-4 mt-6">
+                            <button type="button" id="cancel-btn" 
+                                    class="px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition">
+                                <i class="fas fa-times mr-2"></i>Cancelar
+                            </button>
+                            <button type="submit" 
+                                    class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+                                <i class="fas fa-calendar-check mr-2"></i>Agendar Cita
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-[#0220a7] border-t mt-12">
+        <div class="container mx-auto px-4 py-8">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center space-x-2 mb-4 md:mb-0">
+                    <i class="fas fa-tooth text-white"></i>
+                    <span class="font-medium text-white">DentalBook</span>
+                </div>
+                <div class="text-white text-sm">
+                    &copy; 2023 DentalBook. Todos los derechos reservados.
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // ========================================
+        // VARIABLES GLOBALES
+        // ========================================
+        let currentCalendarMonth = new Date().getMonth();
+        let currentCalendarYear = new Date().getFullYear();
+        let datePicker = null;
+
+        // ========================================
+        // INICIALIZACIÓN
+        // ========================================
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeComponents();
+            setupEventListeners();
+            initAvailabilityCalendar();
+        });
+
+        // ========================================
+        // INICIALIZAR COMPONENTES
+        // ========================================
+        function initializeComponents() {
+            datePicker = flatpickr('#appointment-date', {
+                locale: 'es',
+                minDate: 'today',
+                onChange: function(selectedDates, dateStr) {
+                    if (dateStr) {
+                        updateAvailableTimeSlots(dateStr);
+                        highlightSelectedDate(dateStr);
+                    }
+                }
+            });
+        }
+
+        // ========================================
+        // CONFIGURAR EVENT LISTENERS
+        // ========================================
+        function setupEventListeners() {
+            const dentistSelect = document.getElementById('dentist');
+            const refreshBtn = document.getElementById('refresh-availability');
+            const cancelBtn = document.getElementById('cancel-btn');
+            const form = document.getElementById('appointment-form');
+            
+            dentistSelect.addEventListener('change', handleDentistChange);
+            refreshBtn.addEventListener('click', handleRefreshAvailability);
+            cancelBtn.addEventListener('click', handleCancel);
+            form.addEventListener('submit', handleFormSubmit);
+            
+            document.getElementById('prev-month').addEventListener('click', () => navigateMonth(-1));
+            document.getElementById('next-month').addEventListener('click', () => navigateMonth(1));
+        }
+
+        // ========================================
+        // MANEJAR CAMBIO DE DENTISTA
+        // ========================================
+        async function handleDentistChange() {
+            const doctorId = this.value;
+            const doctorInfo = document.getElementById('doctor-info');
+            const selectedDoctorName = document.getElementById('selected-doctor-name');
+            const doctorSchedule = document.getElementById('doctor-schedule');
+            
+            if (doctorId) {
+                try {
+                    // Obtener el nombre del doctor seleccionado directamente del select
+                    const selectedOption = this.options[this.selectedIndex];
+                    const doctorFullName = selectedOption.textContent;
+                    
+                    doctorInfo.classList.remove('hidden');
+                    selectedDoctorName.textContent = doctorFullName;
+                    
+                    // Cargar disponibilidad del doctor
+                    const response = await fetch(`/api/doctor-availability/${doctorId}`);
+                    const data = await response.json();
+                    
+                    if (data.success && data.availability) {
+                        displayDoctorSchedule(data.availability);
+                        updateCalendarAvailability(doctorId, data.availability);
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    showError('Error al cargar disponibilidad del doctor');
+                }
+            } else {
+                doctorInfo.classList.add('hidden');
+                doctorSchedule.classList.add('hidden');
+            }
+            
+            const selectedDate = document.getElementById('appointment-date').value;
+            if (selectedDate) {
+                updateAvailableTimeSlots(selectedDate);
+            }
+        }
+
+        // ========================================
+        // MOSTRAR HORARIOS DEL DOCTOR
+        // ========================================
+        function displayDoctorSchedule(availability) {
+            const scheduleList = document.getElementById('schedule-list');
+            const doctorSchedule = document.getElementById('doctor-schedule');
+            
+            const diasOrdenados = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+            const nombresDias = {
+                'lunes': 'Lun', 'martes': 'Mar', 'miércoles': 'Mié',
+                'jueves': 'Jue', 'viernes': 'Vie', 'sábado': 'Sáb', 'domingo': 'Dom'
+            };
+            
+            scheduleList.innerHTML = '';
+            
+            let hasSchedule = false;
+            diasOrdenados.forEach(dia => {
+                const horario = availability[dia];
+                if (horario && horario.start && horario.end) {
+                    hasSchedule = true;
+                    const div = document.createElement('div');
+                    div.className = 'flex justify-between text-xs bg-white p-2 rounded border border-gray-200';
+                    div.innerHTML = `
+                        <span class="font-medium text-gray-700">${nombresDias[dia]}</span>
+                        <span class="text-gray-600">${horario.start} - ${horario.end}</span>
+                    `;
+                    scheduleList.appendChild(div);
+                }
+            });
+            
+            if (hasSchedule) {
+                doctorSchedule.classList.remove('hidden');
+            } else {
+                doctorSchedule.classList.add('hidden');
+            }
+        }
+
+        // ========================================
+        // CALENDARIO DE DISPONIBILIDAD
+        // ========================================
+        function initAvailabilityCalendar() {
+            renderCalendar(currentCalendarMonth, currentCalendarYear);
+        }
+
+        function renderCalendar(month, year) {
+            const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+                "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+            
+            document.getElementById('current-month').textContent = `${monthNames[month]} ${year}`;
+            
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const startingDay = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1;
+            
+            const calendarDays = document.getElementById('calendar-days');
+            calendarDays.innerHTML = '';
+            
+            // Días del mes anterior
+            const prevMonthLastDay = new Date(year, month, 0).getDate();
+            for (let i = 0; i < startingDay; i++) {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'text-center py-2 text-gray-400';
+                dayElement.textContent = prevMonthLastDay - startingDay + i + 1;
+                calendarDays.appendChild(dayElement);
+            }
+            
+            // Días del mes actual
+            const today = new Date();
+            for (let i = 1; i <= lastDay.getDate(); i++) {
+                const dayElement = document.createElement('div');
+                const dateString = formatDate(new Date(year, month, i));
+                
+                let classes = 'text-center py-2 rounded cursor-pointer text-gray-800 ';
+                
+                if (year === today.getFullYear() && month === today.getMonth() && i === today.getDate()) {
+                    classes += 'bg-blue-100 text-blue-800 font-medium ';
+                }
+                
+                classes += 'bg-gray-100 border border-gray-300 hover:bg-gray-200';
+                
+                dayElement.className = classes;
+                dayElement.textContent = i;
+                dayElement.setAttribute('data-date', dateString);
+                dayElement.title = 'Seleccione un doctor para ver disponibilidad';
+                
+                dayElement.addEventListener('click', function() {
+                    datePicker.setDate(dateString, true);
+                    highlightSelectedDate(dateString);
+                });
+                
+                calendarDays.appendChild(dayElement);
+            }
+            
+            // Días del siguiente mes
+            const totalCells = 42;
+            const remainingCells = totalCells - (startingDay + lastDay.getDate());
+            for (let i = 1; i <= remainingCells; i++) {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'text-center py-2 text-gray-400';
+                dayElement.textContent = i;
+                calendarDays.appendChild(dayElement);
+            }
+        }
+
+        function updateCalendarAvailability(doctorId, availability) {
+            const days = document.querySelectorAll('#calendar-days > div[data-date]');
+            
+            days.forEach(day => {
+                const dateString = day.getAttribute('data-date');
+                const date = new Date(dateString + 'T00:00:00');
+                const dayOfWeek = getSpanishDayName(date.getDay());
+                const dayAvailability = availability[dayOfWeek];
+                
+                day.className = day.className.replace(/bg-(green|red|gray)-100/g, '')
+                                             .replace(/border-(green|red|gray)-300/g, '');
+                
+                if (dayAvailability && dayAvailability.start && dayAvailability.end) {
+                    day.classList.add('bg-green-100', 'border', 'border-green-300');
+                    day.title = `Disponible: ${dayAvailability.start} - ${dayAvailability.end}`;
+                } else {
+                    day.classList.add('bg-red-100', 'border', 'border-red-300');
+                    day.title = 'No disponible';
+                }
+            });
+        }
+
+        function navigateMonth(direction) {
+            currentCalendarMonth += direction;
+            
+            if (currentCalendarMonth < 0) {
+                currentCalendarMonth = 11;
+                currentCalendarYear--;
+            } else if (currentCalendarMonth > 11) {
+                currentCalendarMonth = 0;
+                currentCalendarYear++;
+            }
+            
+            renderCalendar(currentCalendarMonth, currentCalendarYear);
+            
+            const doctorId = document.getElementById('dentist').value;
+            if (doctorId) {
+                handleDentistChange.call(document.getElementById('dentist'));
+            }
+        }
+
+        function highlightSelectedDate(dateString) {
+            const allDays = document.querySelectorAll('#calendar-days > div');
+            allDays.forEach(day => {
+                day.classList.remove('ring-2', 'ring-blue-500');
+                if (day.getAttribute('data-date') === dateString) {
+                    day.classList.add('ring-2', 'ring-blue-500');
+                }
+            });
+        }
+
+        // ========================================
+        // HORARIOS DISPONIBLES
+        // ========================================
+        async function updateAvailableTimeSlots(dateString) {
+            const doctorId = document.getElementById('dentist').value;
+            const timeSlotsInfo = document.getElementById('time-slots-info');
+            const appointmentTimeSelect = document.getElementById('appointment-time');
+            
+            if (!doctorId) {
+                timeSlotsInfo.innerHTML = '<i class="fas fa-exclamation-circle text-red-500 mr-1"></i> Primero seleccione un dentista';
+                timeSlotsInfo.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/available-times?selected_date=${dateString}&doctor_id=${doctorId}`);
+                const data = await response.json();
+                
+                appointmentTimeSelect.innerHTML = '<option value="">Seleccione una hora</option>';
+                
+                if (data.success && data.available_times.length > 0) {
+                    data.available_times.forEach(slot => {
+                        const option = document.createElement('option');
+                        option.value = slot;
+                        option.textContent = `${slot} Hrs`;
+                        appointmentTimeSelect.appendChild(option);
+                    });
+                    
+                    timeSlotsInfo.innerHTML = `<i class="fas fa-check-circle text-green-500 mr-1"></i> ${data.available_times.length} horarios disponibles`;
+                    timeSlotsInfo.classList.remove('hidden', 'text-red-500');
+                    timeSlotsInfo.classList.add('text-green-500');
+                } else {
+                    timeSlotsInfo.innerHTML = `<i class="fas fa-times-circle text-red-500 mr-1"></i> No hay horarios disponibles`;
+                    timeSlotsInfo.classList.remove('hidden', 'text-green-500');
+                    timeSlotsInfo.classList.add('text-red-500');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                timeSlotsInfo.innerHTML = '<i class="fas fa-exclamation-triangle text-red-500 mr-1"></i> Error al cargar horarios';
+                timeSlotsInfo.classList.remove('hidden');
+            }
+        }
+
+        // ========================================
+        // MANEJO DEL FORMULARIO
+        // ========================================
+        function handleRefreshAvailability() {
+            const doctorId = document.getElementById('dentist').value;
+            if (doctorId) {
+                const icon = this.querySelector('i');
+                icon.classList.add('fa-spin');
+                setTimeout(() => icon.classList.remove('fa-spin'), 1000);
+                handleDentistChange.call(document.getElementById('dentist'));
+            }
+        }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            const errors = validateForm();
+            
+            if (errors.length > 0) {
+                showErrors(errors);
+            } else {
+                await submitAppointment();
+            }
+        }
+
+        function handleCancel() {
+            if (confirm('¿Cancelar? Los datos no guardados se perderán.')) {
+                document.getElementById('appointment-form').reset();
+                hideErrors();
+                document.getElementById('doctor-info').classList.add('hidden');
+                document.getElementById('doctor-schedule').classList.add('hidden');
+            }
+        }
+
+        async function submitAppointment() {
+            try {
+                const formData = {
+                    fecha: document.getElementById('appointment-date').value,
+                    hora: document.getElementById('appointment-time').value,
+                    doctor_id: document.getElementById('dentist').value,
+                    motivo: document.getElementById('treatment-type').value,
+                    notas: document.getElementById('notes').value
+                };
+
+                const response = await fetch('/agendar_cita', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert('¡Cita agendada exitosamente!');
+                    document.getElementById('appointment-form').reset();
+                    hideErrors();
+                    document.getElementById('doctor-info').classList.add('hidden');
+                    document.getElementById('doctor-schedule').classList.add('hidden');
+                    
+                    setTimeout(() => {
+                        window.location.href = '/dashboard';
+                    }, 1500);
+                } else {
+                    showErrors([result.error || 'Error al agendar la cita']);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showErrors(['Error al conectar con el servidor']);
+            }
+        }
+
+        // ========================================
+        // VALIDACIÓN
+        // ========================================
+        function validateForm() {
+            const errors = [];
+            
+            const appointmentDate = document.getElementById('appointment-date').value;
+            if (!appointmentDate) {
+                errors.push('La fecha es obligatoria.');
+            }
+            
+            const appointmentTime = document.getElementById('appointment-time').value;
+            if (!appointmentTime) {
+                errors.push('La hora es obligatoria.');
+            }
+            
+            const treatmentType = document.getElementById('treatment-type').value;
+            if (!treatmentType) {
+                errors.push('El tipo de tratamiento es obligatorio.');
+            }
+            
+            const dentist = document.getElementById('dentist').value;
+            if (!dentist) {
+                errors.push('Debe seleccionar un dentista.');
+            }
+            
+            return errors;
+        }
+
+        // ========================================
+        // MANEJO DE ERRORES
+        // ========================================
+        function showErrors(errors) {
+            const errorSection = document.getElementById('error-section');
+            const errorList = document.getElementById('error-list');
+            
+            errorList.innerHTML = '';
+            errors.forEach(error => {
+                const p = document.createElement('p');
+                p.textContent = error;
+                errorList.appendChild(p);
+            });
+            
+            errorSection.classList.remove('hidden');
+            errorSection.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function hideErrors() {
+            document.getElementById('error-section').classList.add('hidden');
+        }
+
+        function showError(message) {
+            showErrors([message]);
+        }
+
+        // ========================================
+        // UTILIDADES
+        // ========================================
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function getSpanishDayName(dayIndex) {
+            const days = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+            return days[dayIndex];
+        }
+
+        // ========================================
+        // MANEJO DE TRATAMIENTOS
+        // ========================================
+
+        // Inicializar manejo de tratamientos
+        function initializeTreatments() {
+        const treatmentSelect = document.getElementById('treatment-type');
+        
+        if (treatmentSelect) {
+            // Mostrar información del tratamiento seleccionado
+            treatmentSelect.addEventListener('change', function() {
+                const selectedOption = this.options[this.selectedIndex];
+                const treatmentInfo = document.getElementById('treatment-info');
+                
+                if (selectedOption.value && selectedOption.dataset.precio) {
+                    // Mostrar información del tratamiento
+                    document.getElementById('treatment-price').textContent = selectedOption.dataset.precio || 'No especificado';
+                    document.getElementById('treatment-duration').textContent = selectedOption.dataset.duracion || 'No especificado';
+                    document.getElementById('treatment-description').textContent = selectedOption.dataset.descripcion || 'No especificado';
+                    treatmentInfo.classList.remove('hidden');
+                } else {
+                    // Ocultar información para tratamientos generales
+                    treatmentInfo.classList.add('hidden');
+                }
+            });
+            
+            // Cargar tratamientos del consultorio cuando se selecciona un doctor
+            const dentistSelect = document.getElementById('dentist');
+            if (dentistSelect) {
+                dentistSelect.addEventListener('change', async function() {
+                    const doctorId = this.value;
+                    if (doctorId) {
+                        await loadConsultorioTreatments(doctorId);
+                    } else {
+                        // Si no hay doctor seleccionado, limpiar tratamientos específicos
+                        clearConsultorioTreatments();
+                    }
+                });
+            }
+        }
+    }
+
+    // Cargar tratamientos del consultorio
+    // En el archivo agendar_cita.html, busca esta función y actualízala:
+async function loadConsultorioTreatments(doctorId) {
+    try {
+        const response = await fetch(`/api/consultorio-treatments?doctor_id=${doctorId}`);
+        
+        // Verificar si la respuesta es exitosa
+        if (!response.ok) {
+            // Si el endpoint no existe (404), usar tratamientos generales
+            if (response.status === 404) {
+                console.log('Endpoint de tratamientos no encontrado, usando tratamientos generales');
+                clearConsultorioTreatments();
+                
+                const treatmentInfo = document.querySelector('.mt-2.text-xs.text-gray-500');
+                if (treatmentInfo) {
+                    treatmentInfo.innerHTML = `
+                        <i class="fas fa-info-circle text-blue-500"></i>
+                        Tratamientos generales disponibles
+                    `;
+                }
+                return;
+            }
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            updateTreatmentOptions(data.treatments);
+            
+            // Mostrar mensaje informativo
+            const treatmentInfo = document.querySelector('.mt-2.text-xs.text-gray-500');
+            if (treatmentInfo) {
+                treatmentInfo.innerHTML = `
+                    <i class="fas fa-check-circle text-green-500"></i>
+                    ${data.count} tratamientos disponibles en ${data.consultorio_nombre || 'este consultorio'}
+                `;
+            }
+        } else {
+            // Si no hay tratamientos configurados
+            clearConsultorioTreatments();
+            
+            const treatmentInfo = document.querySelector('.mt-2.text-xs.text-gray-500');
+            if (treatmentInfo) {
+                treatmentInfo.innerHTML = `
+                    <i class="fas fa-info-circle text-blue-500"></i>
+                    ${data.error || 'Este consultorio no tiene tratamientos configurados'}
+                `;
+            }
+        }
+    } catch (error) {
+        console.error('Error cargando tratamientos:', error);
+        clearConsultorioTreatments();
+        
+        // Mostrar mensaje de error genérico
+        const treatmentInfo = document.querySelector('.mt-2.text-xs.text-gray-500');
+        if (treatmentInfo) {
+            treatmentInfo.innerHTML = `
+                <i class="fas fa-exclamation-triangle text-yellow-500"></i>
+                Tratamientos generales disponibles
+            `;
+        }
+    }
+}
+
+    // Actualizar opciones de tratamiento
+    function updateTreatmentOptions(treatments) {
+        const treatmentSelect = document.getElementById('treatment-type');
+        if (!treatmentSelect) return;
+        
+        // Guardar valor seleccionado actual
+        const currentValue = treatmentSelect.value;
+        
+        // Limpiar opciones excepto la primera (placeholder) y el grupo general
+        const generalOptgroup = treatmentSelect.querySelector('optgroup[label="Tratamientos generales"]');
+        
+        // Eliminar todos los elementos excepto el placeholder y el grupo general
+        while (treatmentSelect.children.length > 2) {
+            if (treatmentSelect.children[1] !== generalOptgroup) {
+                treatmentSelect.removeChild(treatmentSelect.children[1]);
+            }
+        }
+        
+        if (treatments && treatments.length > 0) {
+            // Crear nuevo grupo de tratamientos del consultorio
+            const treatmentsGroup = document.createElement('optgroup');
+            treatmentsGroup.label = 'Tratamientos';
+            
+            treatments.forEach(tratamiento => {
+                const option = document.createElement('option');
+                option.value = tratamiento.nombre;
+                option.textContent = `${tratamiento.nombre} - ${tratamiento.precio}`;
+                option.dataset.precio = tratamiento.precio;
+                option.dataset.descripcion = tratamiento.descripcion;
+                option.dataset.duracion = tratamiento.duracion;
+                treatmentsGroup.appendChild(option);
+            });
+            
+            // Insertar antes del grupo general
+            treatmentSelect.insertBefore(treatmentsGroup, generalOptgroup);
+            
+            // Restaurar valor seleccionado si existe en nuevos tratamientos
+            if (currentValue) {
+                treatmentSelect.value = currentValue;
+            }
+        }
+    }
+
+    // Limpiar tratamientos del consultorio
+    function clearConsultorioTreatments() {
+        const treatmentSelect = document.getElementById('treatment-type');
+        if (!treatmentSelect) return;
+        
+        const generalOptgroup = treatmentSelect.querySelector('optgroup[label="Tratamientos generales"]');
+        
+        // Eliminar todos los elementos excepto el placeholder y el grupo general
+        while (treatmentSelect.children.length > 2) {
+            if (treatmentSelect.children[1] !== generalOptgroup) {
+                treatmentSelect.removeChild(treatmentSelect.children[1]);
+            }
+        }
+    }
+
+    // Cargar tratamientos automáticamente si ya hay un doctor seleccionado
+    function loadInitialTreatments() {
+        const dentistSelect = document.getElementById('dentist');
+        if (dentistSelect && dentistSelect.value) {
+            loadConsultorioTreatments(dentistSelect.value);
+        }
+    }
+
+    // Inicializar en DOMContentLoaded
+    document.addEventListener('DOMContentLoaded', function() {
+        initializeComponents();
+        setupEventListeners();
+        initAvailabilityCalendar();
+        initializeTreatments();
+        loadInitialTreatments();  // ⭐ Cargar tratamientos iniciales
+    });
+    </script>
+</body>
+</html>

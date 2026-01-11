@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Completar Perfil - DentalBook</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0220a7 0%, #5407a1 100%);
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        .auth-bg {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            width: 100%;
+        }
+        
+        .register-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 1.5rem;
+            width: 100%;
+            max-width: 700px;
+            padding: 2rem;
+        }
+        
+        .input-field {
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px solid transparent;
+        }
+        
+        .input-field:focus {
+            background: white;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #1c3cca 0%, #5407a1 100%);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn-primary:hover::before {
+            left: 100%;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-secondary {
+            background: white;
+            border: 2px solid #e5e7eb;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border-color: #d1d5db;
+        }
+        
+        .btn-secondary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0,0,0,0.02), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn-secondary:hover::before {
+            left: 100%;
+        }
+        
+        .floating-icon {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+        
+        .pulse-dot {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .slide-up {
+            animation: slideUp 0.8s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from { 
+                transform: translateY(30px); 
+                opacity: 0; 
+            }
+            to { 
+                transform: translateY(0); 
+                opacity: 1; 
+            }
+        }
+        
+        .error-shake {
+            animation: shake 0.5s ease-in-out;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        
+        .required:after {
+            content: " *";
+            color: #dc2626;
+            font-weight: bold;
+        }
+
+        .day-checkbox:checked + .day-label {
+            background: #3730a3;
+            color: white;
+            border-color: #3730a3;
+        }
+
+        .time-input {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .schedule-day {
+            transition: all 0.3s ease;
+        }
+
+        .schedule-day.active {
+            background: #f0f9ff;
+            border-color: #0ea5e9;
+        }
+
+        /* Responsive fixes */
+        @media (max-width: 480px) {
+            .auth-bg {
+                padding: 10px;
+                align-items: flex-start;
+            }
+            
+            .register-card {
+                padding: 1.5rem;
+                margin: 20px 0;
+            }
+        }
+
+        /* Flash messages styles */
+        .alert-success {
+            background-color: #d1fae5;
+            border-color: #10b981;
+            color: #065f46;
+        }
+
+        .alert-danger {
+            background-color: #fee2e2;
+            border-color: #ef4444;
+            color: #991b1b;
+        }
+        
+        .alert-warning {
+            background-color: #fef3c7;
+            border-color: #f59e0b;
+            color: #92400e;
+        }
+        
+        .user-info-card {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            border: 2px solid #bfdbfe;
+            border-radius: 1rem;
+            padding: 1.5rem;
+        }
+    </style>
+</head>
+<body class="auth-bg">
+    <div class="max-w-4xl w-full">
+        <!-- Tarjeta de Completar Perfil -->
+        <div class="register-card rounded-3xl p-8 slide-up">
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <div class="w-24 h-24 bg-gradient-to-br from-blue-500 to-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                    <i class="fas fa-user-md text-white text-4xl floating-icon"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">DentalBook Pro</h1>
+                <p class="text-gray-600">Completar Perfil Profesional</p>
+                
+                <!-- Indicador de estado -->
+                <div class="flex items-center justify-center mt-4">
+                    <div class="w-2 h-2 bg-green-500 rounded-full pulse-dot mr-2"></div>
+                    <span class="text-xs text-green-600 font-medium">Registrado con Google - Completa tu perfil</span>
+                </div>
+            </div>
+
+            <!-- Información del usuario Google -->
+            <div class="user-info-card mb-6">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <div class="bg-white p-3 rounded-full mr-4 shadow">
+                            <i class="fas fa-user-circle text-blue-600 text-2xl"></i>
+                        </div>
+                        <div>
+                            <p class="text-gray-800 font-bold text-lg">{{ current_user.name }}</p>
+                            <p class="text-gray-600 text-sm">{{ current_user.email }}</p>
+                            <div class="flex items-center mt-1">
+                                <i class="fab fa-google text-red-500 mr-2"></i>
+                                <span class="text-xs text-gray-500">Autenticado con Google</span>
+                            </div>
+                        </div>
+                    </div>
+                    <a href="{{ url_for('main.logout') }}" class="btn-secondary px-4 py-2 rounded-xl text-sm">
+                        <i class="fas fa-sign-out-alt mr-2"></i>
+                        Cerrar Sesión
+                    </a>
+                </div>
+            </div>
+
+            <!-- Mensajes Flash -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="mb-6 rounded-lg border-l-4 p-4 {% if category == 'success' %}alert-success{% elif category == 'danger' %}alert-danger{% else %}alert-warning{% endif %} error-shake">
+                            <div class="flex items-start">
+                                <div class="flex-shrink-0">
+                                    <i class="fas {% if category == 'success' %}fa-check-circle{% elif category == 'danger' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %} mt-0.5"></i>
+                                </div>
+                                <div class="ml-3">
+                                    <h3 class="font-medium text-sm">
+                                        {% if category == 'success' %}Éxito{% elif category == 'danger' %}Error{% else %}Advertencia{% endif %}
+                                    </h3>
+                                    <p class="text-sm mt-1">{{ message }}</p>
+                                </div>
+                                <button type="button" class="ml-auto hover:opacity-70" onclick="this.parentElement.parentElement.remove()">
+                                    <i class="fas fa-times text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Errores del Formulario -->
+            {% if errors %}
+                <div class="mb-6 rounded-lg border-l-4 p-4 alert-danger error-shake">
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0">
+                            <i class="fas fa-exclamation-circle mt-0.5"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="font-medium text-sm">Error en el formulario</h3>
+                            <p class="text-sm mt-1">Por favor corrige los siguientes errores:</p>
+                            <ul class="list-disc pl-4 mt-2 text-sm">
+                                {% for field, error in errors.items() %}
+                                    <li class="mb-1"><strong>{{ field|replace('_', ' ')|title }}:</strong> {{ error }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <button type="button" class="ml-auto hover:opacity-70" onclick="this.parentElement.parentElement.remove()">
+                            <i class="fas fa-times text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Instrucción -->
+            <div class="text-center mb-6">
+                <p class="text-gray-600 text-sm">
+                    Completa tu información profesional para activar tu cuenta
+                </p>
+            </div>
+
+            <!-- Formulario de Completar Perfil -->
+            <form class="space-y-6" method="POST" action="{{ url_for('main.complete_doctor_profile') }}" id="profile-form">
+                <!-- Información Profesional -->
+                <div class="bg-white border border-gray-200 rounded-xl p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-graduation-cap text-blue-600 mr-2"></i>
+                        Información Profesional
+                    </h3>
+                    
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <!-- Teléfono de Consultorio -->
+                        <div>
+                            <label for="phone" class="block text-sm font-medium text-gray-700 mb-2 required">Teléfono de Consultorio</label>
+                            <div class="relative">
+                                <input type="tel" id="phone" name="phone" required
+                                       value="{{ phone if phone else '' }}"
+                                       pattern="[0-9]{10}"
+                                       placeholder="Ej: 5512345678"
+                                       class="w-full px-4 py-3 rounded-xl input-field focus:outline-none focus:ring-0 pl-12">
+                                <div class="absolute left-4 top-1/2 transform -translate-y-1/2">
+                                    <i class="fas fa-phone text-gray-400"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Horario de Atención -->
+                <div class="bg-white border border-gray-200 rounded-xl p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-clock text-blue-600 mr-2"></i>
+                        Horario de Atención
+                    </h3>
+                    
+                    <p class="text-gray-600 text-sm mb-6">
+                        Selecciona los días y horarios en los que atiendes a pacientes. Este horario será visible para los pacientes al agendar citas.
+                    </p>
+
+                    <!-- Días de la semana -->
+                    <div class="mb-6">
+                        <p class="text-sm text-gray-600 mb-3">Selecciona los días de atención:</p>
+                        <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
+                            {% set days_config = {
+                                'lunes': {'label': 'Lunes', 'icon': 'fas fa-calendar-day'},
+                                'martes': {'label': 'Martes', 'icon': 'fas fa-calendar-alt'},
+                                'miércoles': {'label': 'Miércoles', 'icon': 'fas fa-calendar-check'},
+                                'jueves': {'label': 'Jueves', 'icon': 'fas fa-calendar-week'},
+                                'viernes': {'label': 'Viernes', 'icon': 'fas fa-calendar'},
+                                'sábado': {'label': 'Sábado', 'icon': 'fas fa-star'}
+                            } %}
+                            
+                            {% for day_key, day_config in days_config.items() %}
+                                <div class="flex items-center justify-center">
+                                    <input type="checkbox" 
+                                           id="{{ day_key }}" 
+                                           name="days[]" 
+                                           value="{{ day_key }}"
+                                           class="day-checkbox hidden"
+                                           {% if day_key in availability %}checked{% endif %}
+                                           onchange="toggleDayAvailability('{{ day_key }}', this.checked)">
+                                    <label for="{{ day_key }}" 
+                                           class="day-label cursor-pointer border border-gray-300 rounded-lg px-3 py-2 text-sm text-center w-full transition-colors flex items-center justify-center">
+                                        <i class="{{ day_config.icon }} mr-2 text-blue-500"></i>
+                                        {{ day_config.label }}
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Horarios por día -->
+                    <div id="schedule-container" class="space-y-4">
+                        {% for day_key, day_config in days_config.items() %}
+                            {% set day_availability = availability.get(day_key, {}) %}
+                            <div class="schedule-day border border-gray-200 rounded-lg p-4 {% if day_key not in availability %}hidden{% endif %}" 
+                                 id="schedule-{{ day_key }}">
+                                <h4 class="font-medium text-gray-800 mb-3 flex items-center">
+                                    <i class="{{ day_config.icon }} text-blue-500 mr-2"></i>
+                                    {{ day_config.label }}
+                                </h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-sm text-gray-600 mb-1">Hora de inicio</label>
+                                        <input type="time" 
+                                               class="time-input w-full" 
+                                               id="{{ day_key }}_start" 
+                                               name="{{ day_key }}_start" 
+                                               value="{{ day_availability.start if day_availability else '09:00' }}"
+                                               min="06:00" 
+                                               max="22:00"
+                                               {% if day_key not in availability %}disabled{% endif %}>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm text-gray-600 mb-1">Hora de fin</label>
+                                        <input type="time" 
+                                               class="time-input w-full" 
+                                               id="{{ day_key }}_end" 
+                                               name="{{ day_key }}_end" 
+                                               value="{{ day_availability.end if day_availability else '17:00' }}"
+                                               min="06:00" 
+                                               max="22:00"
+                                               {% if day_key not in availability %}disabled{% endif %}>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Información de Verificación -->
+                <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-6">
+                    <div class="flex items-start">
+                        <div class="bg-blue-600 p-3 rounded-xl mr-4">
+                            <i class="fas fa-shield-alt text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-lg text-blue-900 mb-3">Verificación de Credenciales</h4>
+                            <div class="space-y-2">
+                                <p class="text-blue-800 text-sm flex items-center">
+                                    <i class="fas fa-check-circle text-green-500 mr-2"></i>
+                                    Tu información será verificada por nuestro equipo antes de activar tu cuenta.
+                                </p>
+                                <p class="text-blue-800 text-sm flex items-center">
+                                    <i class="fas fa-check-circle text-green-500 mr-2"></i>
+                                    El proceso de verificación toma de 24 a 48 horas hábiles.
+                                </p>
+                                <p class="text-blue-800 text-sm flex items-center">
+                                    <i class="fas fa-check-circle text-green-500 mr-2"></i>
+                                    Te notificaremos por email cuando tu cuenta esté activa.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones -->
+                <div class="flex flex-col md:flex-row gap-4 pt-6">
+                    <button type="submit" 
+                            class="btn-primary flex-1 py-4 px-6 text-white font-medium rounded-xl focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 flex items-center justify-center">
+                        <i class="fas fa-check-double text-xl mr-3"></i>
+                        Enviar para Aprobación
+                    </button>
+                    
+                    <a href="{{ url_for('main.logout') }}" 
+                       class="btn-secondary flex-1 py-4 px-6 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-times-circle text-xl mr-3"></i>
+                        Cancelar y Salir
+                    </a>
+                </div>
+            </form>
+
+            <!-- Soporte -->
+            <div class="text-center mt-8 pt-6 border-t border-gray-200">
+                <div class="flex flex-col md:flex-row items-center justify-between">
+                    <div class="mb-4 md:mb-0">
+                        <h5 class="font-bold text-gray-800 text-sm mb-1">
+                            <i class="fas fa-headset mr-2 text-blue-600"></i>
+                            Soporte para Doctores
+                        </h5>
+                        <p class="text-gray-600 text-xs">
+                            ¿Tienes preguntas sobre el registro?
+                        </p>
+                    </div>
+                    <div>
+                        <a href="mailto:doctores@dentalbook.com" 
+                           class="bg-gradient-to-r from-blue-500 to-blue-700 text-white py-2 px-4 rounded-lg text-sm font-medium hover:opacity-90 transition inline-flex items-center">
+                            <i class="fas fa-envelope mr-2"></i>
+                            doctores@dentalbook.com
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center mt-6">
+            <p class="text-xs text-white opacity-70">
+                &copy; 2024 DentalBook Pro v2.4.1 • 
+                <a href="#" class="hover:underline">Términos para Profesionales</a> • 
+                <a href="#" class="hover:underline">Privacidad</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Función para activar/desactivar horarios del día
+        function toggleDayAvailability(day, isChecked) {
+            const scheduleElement = document.getElementById(`schedule-${day}`);
+            const startInput = document.getElementById(`${day}_start`);
+            const endInput = document.getElementById(`${day}_end`);
+            
+            if (isChecked) {
+                scheduleElement.classList.remove('hidden');
+                scheduleElement.classList.add('active');
+                startInput.disabled = false;
+                endInput.disabled = false;
+            } else {
+                scheduleElement.classList.add('hidden');
+                scheduleElement.classList.remove('active');
+                startInput.disabled = true;
+                endInput.disabled = true;
+            }
+        }
+        
+        // Inicializar días ya seleccionados
+        document.addEventListener('DOMContentLoaded', function() {
+            const checkboxes = document.querySelectorAll('input[name="days[]"]');
+            checkboxes.forEach(checkbox => {
+                toggleDayAvailability(checkbox.value, checkbox.checked);
+            });
+            
+            // Validar teléfono
+            const phoneInput = document.getElementById('phone');
+            if (phoneInput) {
+                phoneInput.addEventListener('input', function() {
+                    this.value = this.value.replace(/\D/g, '').slice(0, 10);
+                });
+            }
+            
+            // Validar número de licencia
+            const licenseInput = document.getElementById('license_number');
+            if (licenseInput) {
+                licenseInput.addEventListener('input', function() {
+                    this.value = this.value.toUpperCase();
+                });
+            }
+            
+            // Validar formulario
+            const form = document.getElementById('profile-form');
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    // Validar que al menos un día esté seleccionado
+                    const checkedDays = document.querySelectorAll('input[name="days[]"]:checked');
+                    if (checkedDays.length === 0) {
+                        e.preventDefault();
+                        showError('Horario requerido', 'Debe seleccionar al menos un día de atención.');
+                        return false;
+                    }
+                    
+                    // Validar horarios
+                    let hasTimeError = false;
+                    let errorMessage = '';
+                    
+                    checkedDays.forEach(day => {
+                        const start = document.getElementById(`${day.value}_start`);
+                        const end = document.getElementById(`${day.value}_end`);
+                        
+                        if (start && end) {
+                            const startTime = start.value;
+                            const endTime = end.value;
+                            
+                            if (!startTime || !endTime) {
+                                hasTimeError = true;
+                                errorMessage = 'Complete todos los horarios para los días seleccionados';
+                                return;
+                            }
+                            
+                            if (startTime >= endTime) {
+                                hasTimeError = true;
+                                errorMessage = `En ${day.value}, la hora de inicio debe ser antes que la hora de fin`;
+                                return;
+                            }
+                        }
+                    });
+                    
+                    if (hasTimeError) {
+                        e.preventDefault();
+                        showError('Horario inválido', errorMessage);
+                        return false;
+                    }
+                    
+                    // Validar campos obligatorios
+                    const requiredFields = form.querySelectorAll('[required]');
+                    let isValid = true;
+                    
+                    requiredFields.forEach(field => {
+                        if (!field.value.trim()) {
+                            isValid = false;
+                            field.classList.add('border-red-500');
+                            field.parentElement.classList.add('animate-pulse');
+                        }
+                    });
+                    
+                    if (!isValid) {
+                        e.preventDefault();
+                        showError('Campos requeridos', 'Por favor, complete todos los campos obligatorios (*).');
+                        return false;
+                    }
+                    
+                    // Mostrar mensaje de confirmación
+                    e.preventDefault();
+                    if (confirm('¿Estás seguro de enviar tu información para aprobación?')) {
+                        form.submit();
+                    }
+                });
+            }
+            
+            // Efectos de hover en inputs
+            const inputs = document.querySelectorAll('input, select');
+            inputs.forEach(input => {
+                input.addEventListener('mouseenter', function() {
+                    this.parentElement.classList.add('transform', 'scale-105');
+                });
+                
+                input.addEventListener('mouseleave', function() {
+                    this.parentElement.classList.remove('transform', 'scale-105');
+                });
+            });
+        });
+        
+        // Función para mostrar errores
+        function showError(title, message) {
+            // Crear elemento de error si no existe
+            let errorDiv = document.getElementById('custom-error-alert');
+            if (!errorDiv) {
+                errorDiv = document.createElement('div');
+                errorDiv.id = 'custom-error-alert';
+                errorDiv.className = 'mb-6 rounded-lg border-l-4 p-4 alert-danger error-shake';
+                errorDiv.innerHTML = `
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0">
+                            <i class="fas fa-exclamation-circle mt-0.5"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="font-medium text-sm">${title}</h3>
+                            <p class="text-sm mt-1">${message}</p>
+                        </div>
+                        <button type="button" class="ml-auto hover:opacity-70" onclick="this.parentElement.parentElement.remove()">
+                            <i class="fas fa-times text-sm"></i>
+                        </button>
+                    </div>
+                `;
+                
+                // Insertar después del primer mensaje flash o al principio del formulario
+                const firstAlert = document.querySelector('.alert-success, .alert-danger, .alert-warning');
+                if (firstAlert) {
+                    firstAlert.parentNode.insertBefore(errorDiv, firstAlert.nextSibling);
+                } else {
+                    const form = document.getElementById('profile-form');
+                    form.parentNode.insertBefore(errorDiv, form);
+                }
+            }
+            
+            // Scroll al error
+            errorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        
+        // Función para ocultar errores
+        function hideError() {
+            const errorDiv = document.getElementById('custom-error-alert');
+            if (errorDiv) {
+                errorDiv.remove();
+            }
+        }
+        
+        // Remover clases de error al enfocar
+        document.addEventListener('focusin', function(e) {
+            if (e.target.classList.contains('border-red-500')) {
+                e.target.classList.remove('border-red-500');
+                if (e.target.parentElement.classList.contains('animate-pulse')) {
+                    e.target.parentElement.classList.remove('animate-pulse');
+                }
+            }
+        });
+    </script>
+</body>
+</html>

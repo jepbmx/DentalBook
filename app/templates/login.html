@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar Sesión - DentalBook</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.2/firebase-auth-compat.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .auth-bg {
+            background: linear-gradient(135deg, #0220a7 0%, #5407a1 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .login-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .input-field {
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px solid transparent;
+        }
+        
+        .input-field:focus {
+            background: white;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #1c3cca 0%, #5407a1 100%);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn-primary:hover::before {
+            left: 100%;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-google {
+            background: white;
+            border: 2px solid #e5e7eb;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-google:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border-color: #d1d5db;
+        }
+        
+        .floating-icon {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+        
+        .pulse-dot {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .slide-up {
+            animation: slideUp 0.8s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from { 
+                transform: translateY(30px); 
+                opacity: 0; 
+            }
+            to { 
+                transform: translateY(0); 
+                opacity: 1; 
+            }
+        }
+        
+        .error-shake {
+            animation: shake 0.5s ease-in-out;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: #9ca3af;
+            font-size: 0.875rem;
+        }
+        
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .divider::before {
+            margin-right: 1rem;
+        }
+        
+        .divider::after {
+            margin-left: 1rem;
+        }
+
+        /* Flash messages styles */
+        .alert-success {
+            background-color: #d1fae5;
+            border-color: #10b981;
+            color: #065f46;
+        }
+
+        .alert-danger {
+            background-color: #fee2e2;
+            border-color: #ef4444;
+            color: #991b1b;
+        }
+        
+        /* Spinner para carga */
+        .spinner {
+            display: inline-block;
+            width: 1rem;
+            height: 1rem;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="auth-bg min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-md w-full">
+        <!-- Tarjeta de Login -->
+        <div class="login-card rounded-3xl p-8 slide-up">
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <div class="w-20 h-20 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                    <i class="fas fa-tooth text-white text-3xl"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">DentalBook</h1>
+                <p class="text-gray-600">Sistema de Gestión Dental</p>
+                
+                <!-- Indicador de estado -->
+                <div class="flex items-center justify-center mt-4">
+                    <div class="w-2 h-2 bg-green-500 rounded-full pulse-dot mr-2"></div>
+                    <span class="text-xs text-green-600 font-medium">Sistema en línea</span>
+                </div>
+            </div>
+
+            <!-- Alertas de Flask Flash -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="mb-6 rounded-lg border-l-4 p-4 {% if category == 'success' %}alert-success{% else %}alert-danger{% endif %} error-shake">
+                            <div class="flex items-start">
+                                <div class="flex-shrink-0">
+                                    <i class="fas {% if category == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %} mt-0.5"></i>
+                                </div>
+                                <div class="ml-3">
+                                    <h3 class="font-medium text-sm">
+                                        {% if category == 'success' %}Éxito{% else %}Error{% endif %}
+                                    </h3>
+                                    <p class="text-sm mt-1">{{ message }}</p>
+                                </div>
+                                <button type="button" class="ml-auto hover:opacity-70" onclick="this.parentElement.parentElement.remove()">
+                                    <i class="fas fa-times text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Alertas de error JavaScript -->
+            <div id="error-alert" class="hidden mb-6">
+                <div class="bg-red-50 border-l-4 border-red-500 rounded-r-lg p-4 error-shake">
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0">
+                            <i class="fas fa-exclamation-circle text-red-500 mt-0.5"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="text-red-800 font-medium text-sm" id="error-title">Error de autenticación</h3>
+                            <p id="error-message" class="text-red-700 text-sm mt-1"></p>
+                        </div>
+                        <button type="button" class="ml-auto text-red-500 hover:text-red-700" onclick="hideError()">
+                            <i class="fas fa-times text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formulario -->
+            <form action="{{ url_for('main.login') }}" method="POST" id="login-form">
+                <!-- Campo Email -->
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="fas fa-envelope mr-2 text-gray-400"></i>
+                        Correo Electrónico
+                    </label>
+                    <div class="relative">
+                        <input id="email" name="email" type="email" autocomplete="email" required 
+                               class="input-field w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-0"
+                               placeholder="Ingrese su correo electrónico">
+                        <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                            <i class="fas fa-check text-green-500 hidden" id="email-valid"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Campo Contraseña -->
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700 mb-2 mt-4">
+                        <i class="fas fa-key mr-2 text-gray-400"></i>
+                        Contraseña
+                    </label>
+                    <div class="relative">
+                        <input id="password" name="password" type="password" autocomplete="current-password" required 
+                               class="input-field w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-0 pr-12"
+                               placeholder="Ingrese su contraseña">
+                        <button type="button" id="toggle-password" class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                            <i class="fas fa-eye text-gray-400 hover:text-gray-600 transition-colors"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Opciones adicionales -->
+                <div class="flex items-center justify-between text-sm mb-2 mt-4">
+                    <label class="flex items-center cursor-pointer">
+                        <div class="relative">
+                            <input id="remember_me" name="remember_me" type="checkbox" class="sr-only">
+                            <div class="w-4 h-4 bg-gray-200 rounded-sm border border-gray-300 flex items-center justify-center">
+                                <i class="fas fa-check text-white text-xs hidden check-icon"></i>
+                            </div>
+                        </div>
+                        <span class="ml-2 text-gray-600">Recordar sesión</span>
+                    </label>
+                    
+                    <a href="#" class="text-indigo-600 hover:text-indigo-500 transition-colors font-medium">
+                        ¿Contraseña olvidada?
+                    </a>
+                </div>
+
+                <!-- Botón de Acceso -->
+                <button type="submit" 
+                        class="btn-primary w-full py-3 px-4 mb-2 mt-2 text-white font-medium rounded-xl focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                    <i class="fas fa-lock-open mr-2"></i>
+                    Acceder al Sistema
+                </button>
+
+                <!-- Separador -->
+                <div class="divider text-gray-500 text-sm">
+                    O continuar con
+                </div>
+
+                <!-- Botón de Google -->
+                <button type="button" id="google-signin" 
+                        class="btn-google w-full py-3 px-4 mb-2 mt-2 font-medium rounded-xl focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 flex items-center justify-center">
+                    <div class="flex items-center justify-center">
+                        <svg class="w-5 h-5 mr-3" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                        </svg>
+                        <span class="text-gray-700">Continuar con Google</span>
+                    </div>
+                </button>
+
+                <!-- Enlaces de registro -->
+                <div class="text-center mt-6 space-y-2">
+                    <p class="text-sm text-gray-600">
+                        ¿Eres paciente y no tienes cuenta?
+                        <a href="{{ url_for('main.register_patient') }}" class="text-indigo-600 hover:text-indigo-500 font-medium">
+                            Regístrate aquí
+                        </a>
+                    </p>
+                    <p class="text-sm text-gray-600">
+                        ¿Eres doctor y no tienes cuenta?
+                        <a href="{{ url_for('main.registro_doctor') }}" class="text-indigo-600 hover:text-indigo-500 font-medium">
+                            Regístrate como doctor
+                        </a>
+                    </p>
+                </div>
+            </form>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center mt-6">
+            <p class="text-xs text-white opacity-70">
+                &copy; 2023 DentalBook v2.4.1 • 
+                <a href="#" class="hover:underline">Términos</a> • 
+                <a href="#" class="hover:underline">Privacidad</a>
+            </p>
+        </div>
+    </div>
+
+<script>
+    // Configuración de Firebase
+    const firebaseConfig = {
+        apiKey: "AIzaSyATTGUec4febFvkWel2M9HF4KPnjcz1dUk",
+        authDomain: "dentalbook-58a56.firebaseapp.com",
+        projectId: "dentalbook-58a56",
+        storageBucket: "dentalbook-58a56.firebasestorage.app",
+        messagingSenderId: "706055010447",
+        appId: "1:706055010447:web:426bf3d8e96e2870f158fa"
+    };
+
+    // Inicializar Firebase
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+
+    // Variable global para el proveedor de Google
+    let googleProvider = null;
+
+    // ==================== FUNCIONES DE UTILIDAD ====================
+
+    // Ocultar error
+    function hideError() {
+        document.getElementById('error-alert').classList.add('hidden');
+    }
+
+    // Mostrar error
+    function showError(title, message) {
+        document.getElementById('error-title').textContent = title;
+        document.getElementById('error-message').textContent = message;
+        document.getElementById('error-alert').classList.remove('hidden');
+    }
+
+    // ==================== FUNCIÓN PARA LIMPIAR SESIÓN ====================
+
+    async function cleanFirebaseSession() {
+        try {
+            console.log('🔍 Limpiando sesión de Firebase...');
+            
+            // 1. Cerrar sesión en Firebase Auth
+            if (auth.currentUser) {
+                await auth.signOut();
+                console.log('✅ Sesión de Firebase cerrada');
+            }
+            
+            // 2. Limpiar IndexedDB (donde Firebase guarda tokens)
+            try {
+                if (window.indexedDB && window.indexedDB.databases) {
+                    const databases = await window.indexedDB.databases();
+                    for (const db of databases) {
+                        if (db.name && db.name.includes('firebase')) {
+                            window.indexedDB.deleteDatabase(db.name);
+                            console.log(`🗑️ Base de datos Firebase eliminada: ${db.name}`);
+                        }
+                    }
+                }
+            } catch (e) {
+                console.log('⚠️ No se pudo limpiar IndexedDB:', e);
+            }
+            
+            // 3. Limpiar localStorage
+            Object.keys(localStorage).forEach(key => {
+                if (key.includes('firebase') || key.includes('auth')) {
+                    localStorage.removeItem(key);
+                    console.log(`🗑️ localStorage eliminado: ${key}`);
+                }
+            });
+            
+            // 4. Limpiar sessionStorage
+            Object.keys(sessionStorage).forEach(key => {
+                if (key.includes('firebase') || key.includes('auth')) {
+                    sessionStorage.removeItem(key);
+                    console.log(`🗑️ sessionStorage eliminado: ${key}`);
+                }
+            });
+            
+            // 5. Limpiar cookies relacionadas con Firebase/Google
+            document.cookie.split(";").forEach(cookie => {
+                const name = cookie.split("=")[0].trim();
+                if (name.includes('firebase') || name.includes('google') || name.includes('auth')) {
+                    document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`;
+                    console.log(`🍪 Cookie eliminada: ${name}`);
+                }
+            });
+            
+            // 6. Forzar recarga del proveedor de Google
+            googleProvider = null;
+            
+            console.log('✅ Sesión limpiada completamente');
+            
+            // Pequeña pausa para asegurar que todo se limpió
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            return true;
+            
+        } catch (error) {
+            console.error('❌ Error limpiando sesión:', error);
+            return false;
+        }
+    }
+
+    // ==================== INICIALIZAR GOOGLE PROVIDER ====================
+
+    function initGoogleProvider() {
+        try {
+            googleProvider = new firebase.auth.GoogleAuthProvider();
+            googleProvider.addScope('profile');
+            googleProvider.addScope('email');
+            
+            // 🔥 IMPORTANTE: Configurar para que siempre pida seleccionar cuenta
+            googleProvider.setCustomParameters({
+                'prompt': 'select_account', // Esto fuerza a Google a mostrar selector de cuentas
+                'auth_type': 'reauthenticate'
+            });
+            
+            firebase.auth().languageCode = 'es';
+            firebase.auth().useDeviceLanguage();
+            
+            console.log('✅ Google Provider inicializado (con select_account)');
+            return true;
+        } catch (error) {
+            console.error('❌ Error inicializando Google Provider:', error);
+            showError('Error de configuración', 'No se pudo inicializar el servicio de Google.');
+            return false;
+        }
+    }
+
+    // ==================== FUNCIÓN PRINCIPAL DE GOOGLE SIGN IN ====================
+
+    async function signInWithGoogle() {
+        try {
+            const googleSignInButton = document.getElementById('google-signin');
+            const originalContent = googleSignInButton.innerHTML;
+            
+            // Estado de carga
+            googleSignInButton.innerHTML = `
+                <div class="flex items-center justify-center">
+                    <div class="spinner border-gray-700 border-t-gray-700 mr-2"></div>
+                    <span class="text-gray-700">Preparando autenticación...</span>
+                </div>
+            `;
+            googleSignInButton.disabled = true;
+            
+            // 🔥 CRÍTICO: Limpiar sesión previa COMPLETAMENTE
+            console.log('🔄 Limpiando sesión previa...');
+            await cleanFirebaseSession();
+            
+            // 🔥 Asegurarse de que Firebase está completamente reset
+            try {
+                // Reinicializar Firebase Auth para asegurar estado limpio
+                const currentAuth = firebase.auth();
+                if (currentAuth) {
+                    // Cambiar el idioma para forzar un "nuevo estado"
+                    currentAuth.languageCode = 'es';
+                    currentAuth.useDeviceLanguage();
+                }
+            } catch (e) {
+                console.log('⚠️ No se pudo resetear Firebase:', e);
+            }
+            
+            // Pequeña pausa antes de continuar
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            // Verificar si el proveedor está inicializado
+            if (!googleProvider) {
+                console.log('🔄 Inicializando Google Provider...');
+                if (!initGoogleProvider()) {
+                    throw new Error('No se pudo inicializar Google Provider');
+                }
+            }
+            
+            // Usar una nueva instancia del proveedor cada vez
+            const freshGoogleProvider = new firebase.auth.GoogleAuthProvider();
+            freshGoogleProvider.addScope('profile');
+            freshGoogleProvider.addScope('email');
+            freshGoogleProvider.setCustomParameters({
+                'prompt': 'select_account', // 🔥 FORZAR a elegir cuenta cada vez
+                'auth_type': 'reauthenticate'
+            });
+            
+            console.log('🔄 Iniciando autenticación con Google...');
+            
+            const result = await auth.signInWithPopup(freshGoogleProvider);
+            const user = result.user;
+            
+            console.log('✅ Autenticación exitosa con Google:', user.email);
+            
+            // Obtener el token de ID
+            const idToken = await user.getIdToken(true); // 🔥 Forzar token fresco
+            
+            // Estado de éxito
+            googleSignInButton.innerHTML = `
+                <div class="flex items-center justify-center">
+                    <i class="fas fa-check text-green-500 mr-2"></i>
+                    <span class="text-green-600">¡Conectado! Redirigiendo...</span>
+                </div>
+            `;
+            
+            // Enviar token al backend
+            console.log('🔄 Enviando token al backend...');
+            const response = await fetch('/auth/firebase-callback', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    token: idToken,
+                    role: 'patient' // Por defecto como paciente
+                })
+            });
+            
+            const data = await response.json();
+            console.log('📦 Respuesta del backend:', data);
+            
+            if (data.success) {
+                console.log('🎯 Redirigiendo a:', data.redirectUrl);
+                window.location.href = data.redirectUrl;
+            } else {
+                // Mostrar error del backend
+                console.error('❌ Error del backend:', data.error);
+                
+                // Si es error de rol, mostrar mensaje específico
+                let errorMessage = data.error || 'Error en la autenticación';
+                
+                if (data.existingRole) {
+                    errorMessage = `Esta cuenta ya está registrada como ${data.existingRole}. Serás redirigido a tu dashboard.`;
+                    // Redirigir automáticamente si ya existe
+                    if (confirm(`Esta cuenta ya está registrada como ${data.existingRole}. ¿Ir a tu dashboard?`)) {
+                        // Re-enviar con el rol correcto
+                        const retryResponse = await fetch('/auth/firebase-callback', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({
+                                token: idToken,
+                                role: data.existingRole
+                            })
+                        });
+                        
+                        const retryData = await retryResponse.json();
+                        if (retryData.success) {
+                            window.location.href = retryData.redirectUrl;
+                            return;
+                        }
+                    }
+                }
+                
+                throw new Error(errorMessage);
+            }
+            
+        } catch (error) {
+            console.error('💥 Error completo en autenticación con Google:', error);
+            console.error('Código:', error.code);
+            console.error('Mensaje:', error.message);
+            
+            // Restaurar botón
+            const googleSignInButton = document.getElementById('google-signin');
+            googleSignInButton.innerHTML = `
+                <div class="flex items-center justify-center">
+                    <svg class="w-5 h-5 mr-3" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                    </svg>
+                    <span class="text-gray-700">Continuar con Google</span>
+                </div>
+            `;
+            googleSignInButton.disabled = false;
+            
+            // Mostrar error específico
+            let errorMessage = 'Error al autenticar con Google. Por favor, intenta de nuevo.';
+            
+            if (error.code === 'auth/popup-blocked') {
+                errorMessage = 'El navegador bloqueó la ventana emergente. Por favor, permite popups para este sitio y haz clic nuevamente.';
+            } else if (error.code === 'auth/popup-closed-by-user') {
+                errorMessage = 'Cerraste la ventana de autenticación. Por favor, intenta de nuevo.';
+            } else if (error.message) {
+                errorMessage = error.message;
+            }
+            
+            showError('Error de Google', errorMessage);
+            
+            // Intentar limpiar nuevamente por si acaso
+            setTimeout(() => {
+                cleanFirebaseSession();
+            }, 1000);
+        }
+    }
+
+    // ==================== FUNCIONES AUXILIARES DEL FORMULARIO ====================
+
+    // Mostrar/ocultar contraseña
+    document.getElementById('toggle-password').addEventListener('click', function() {
+        const passwordInput = document.getElementById('password');
+        const icon = this.querySelector('i');
+        
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        } else {
+            passwordInput.type = 'password';
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
+    });
+
+    // Validación de email en tiempo real
+    document.getElementById('email').addEventListener('input', function() {
+        const validIcon = document.getElementById('email-valid');
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (emailRegex.test(this.value)) {
+            validIcon.classList.remove('hidden');
+        } else {
+            validIcon.classList.add('hidden');
+        }
+    });
+
+    // Checkbox personalizado
+    document.getElementById('remember_me').addEventListener('change', function() {
+        const checkIcon = document.querySelector('.check-icon');
+        if (this.checked) {
+            checkIcon.classList.remove('hidden');
+            checkIcon.parentElement.classList.add('bg-indigo-600', 'border-indigo-600');
+        } else {
+            checkIcon.classList.add('hidden');
+            checkIcon.parentElement.classList.remove('bg-indigo-600', 'border-indigo-600');
+        }
+    });
+
+    // Event listener para el botón de Google
+    document.getElementById('google-signin').addEventListener('click', signInWithGoogle);
+
+    // Validación antes del envío del formulario
+    document.getElementById('login-form').addEventListener('submit', function(e) {
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        
+        // Ocultar errores previos
+        hideError();
+        
+        // Validaciones básicas
+        if (!email || !password) {
+            e.preventDefault();
+            showError('Campos requeridos', 'Por favor, complete todos los campos.');
+            return;
+        }
+        
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            e.preventDefault();
+            showError('Correo inválido', 'Por favor, ingrese un correo electrónico válido.');
+            return;
+        }
+        
+        // Si pasa todas las validaciones, el formulario se envía normalmente
+    });
+
+    // Efectos de hover en inputs
+    const inputs = document.querySelectorAll('input');
+    inputs.forEach(input => {
+        input.addEventListener('mouseenter', function() {
+            this.parentElement.classList.add('transform', 'scale-105');
+        });
+        
+        input.addEventListener('mouseleave', function() {
+            this.parentElement.classList.remove('transform', 'scale-105');
+        });
+    });
+
+    // ==================== INICIALIZACIÓN AL CARGAR LA PÁGINA ====================
+
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('🚀 Página de login cargada');
+        
+        // Inicializar el proveedor de Google
+        initGoogleProvider();
+        
+        // Verificar si ya hay un usuario autenticado
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                console.log('⚠️ Usuario ya autenticado con Firebase:', user.email);
+                // Limpiar sesión automáticamente si hay usuario autenticado
+                cleanFirebaseSession();
+            } else {
+                console.log('✅ No hay usuario autenticado en Firebase');
+            }
+        });
+        
+        // Añadir botón de limpieza forzada para testing
+        addCleanupButton();
+    });
+
+    // ==================== BOTÓN DE LIMPIEZA FORZADA (OPCIONAL) ====================
+
+    function addCleanupButton() {
+        // Crear botón de limpieza forzada
+        const cleanupButton = document.createElement('button');
+        cleanupButton.type = 'button';
+        cleanupButton.innerHTML = `
+            <div class="flex items-center justify-center text-xs">
+                <i class="fas fa-broom mr-1"></i>
+                Limpiar sesión
+            </div>
+        `;
+        cleanupButton.className = 'text-gray-500 hover:text-gray-700 underline mt-2 text-xs';
+        cleanupButton.onclick = async function() {
+            console.log('🧹 Forzando limpieza completa...');
+            await cleanFirebaseSession();
+            alert('✅ Sesión limpiada. Ahora haz clic en "Continuar con Google".');
+        };
+        
+        // Añadir después del botón de Google
+        const googleButtonContainer = document.getElementById('google-signin').parentNode;
+        googleButtonContainer.appendChild(cleanupButton);
+    }
+</script>
+</body>
+</html>

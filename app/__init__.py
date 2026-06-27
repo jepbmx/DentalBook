@@ -9,6 +9,9 @@ from apscheduler.schedulers.background import BackgroundScheduler
 import atexit
 import threading
 import time
+from dotenv import load_dotenv  # 👈 CAMBIO: nuevo import
+
+load_dotenv()  # 👈 CAMBIO: carga las variables del .env
 
 # Ruta exacta a tu archivo de credenciales
 CREDENTIALS_PATH = Path(__file__).parent.parent / "keys" / "service-account.json"
@@ -52,15 +55,15 @@ login_manager.login_message_category = 'info'
 
 def create_app():
     app = Flask(__name__)
-    app.config['SECRET_KEY'] = 'dentalbook-secret-key-2024'
+    app.config['SECRET_KEY'] = os.getenv('SECRET_KEY')  # 👈 CAMBIO
     
     # 🔥 CONFIGURACIÓN DE CORREO
     app.config['MAIL_SERVER'] = 'smtp.gmail.com'
     app.config['MAIL_PORT'] = 587 # Puerto TLS
     app.config['MAIL_USE_TLS'] = True  # Activado para TLS
-    app.config['MAIL_USERNAME'] = 'dentalprueba649@gmail.com'
-    app.config['MAIL_PASSWORD'] = 'etop gryf xwuu krao'  # ¡Usa la de 16 caracteres!
-    app.config['MAIL_DEFAULT_SENDER'] = 'dentalprueba649@gmail.com'
+    app.config['MAIL_USERNAME'] = os.getenv('MAIL_USERNAME')  # 👈 CAMBIO
+    app.config['MAIL_PASSWORD'] = os.getenv('MAIL_PASSWORD')  # 👈 CAMBIO
+    app.config['MAIL_DEFAULT_SENDER'] = os.getenv('MAIL_DEFAULT_SENDER')  # 👈 CAMBIO
     
     # Inicializar Flask-Mail
     mail = Mail(app)
